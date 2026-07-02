@@ -2,10 +2,13 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 )
 
 func resetUninstallCmdFlags(t *testing.T) {
@@ -32,6 +35,13 @@ func withBinaryFinder(t *testing.T, path string) {
 		return path, nil
 	}
 	t.Cleanup(func() { findPotacoBinaryFn = orig })
+}
+
+func withConfirmAction(t *testing.T, fn func(string) (bool, error)) {
+	t.Helper()
+	orig := confirmActionFn
+	confirmActionFn = fn
+	t.Cleanup(func() { confirmActionFn = orig })
 }
 
 func TestUninstallCommandExists(t *testing.T) {
@@ -167,5 +177,46 @@ func TestUninstallBinaryNotFoundWarns(t *testing.T) {
 	output := buf.String()
 	if !strings.Contains(output, "not found") && !strings.Contains(output, "already") {
 		t.Errorf("output should mention binary not found, got: %q", output)
+	}
+}
+
+func TestUninstallInteractiveCancelConfigPromptDoesNotRemove(t *testing.T) {
+	tmpHome := t.TempDir()
+	binPath := filepath.Join(tmpHome, "potaco")
+	if err := os.WriteFile(binPath, []byte("fake binary"), 0755); err != nil {
+		t.Fatalf("write binary: %v", err)
+	}
+	configDir := filepath.Join(tmpHome, ".potaco")
+	if err := os.MkdirAll(configDir, 0755); err != nil {
+		t.Fatalf("mkdir config: %v", err)
+	}
+
+	calls := 0
+	withConfirmAction(t, func(string) (bool, error) {
+		calls++
+		if calls == 1 {
+			return true, nil
+		}
+		return false, errors.New("cancelled")
+	})
+
+	var buf bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&buf)
+
+	if err := runUninstallInteractive(cmd, binPath, configDir, false); err != nil {
+		t.Fatalf("runUninstallInteractive: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("confirm calls = %d, want 2", calls)
+	}
+	if _, err := os.Stat(binPath); err != nil {
+		t.Fatalf("binary should remain after cancel: %v", err)
+	}
+	if _, err := os.Stat(configDir); err != nil {
+		t.Fatalf("config dir should remain after cancel: %v", err)
+	}
+	if !strings.Contains(buf.String(), "Cancelled.") {
+		t.Fatalf("output = %q, want Cancelled.", buf.String())
 	}
 }

@@ -24,7 +24,7 @@ Potaco is a Go CLI for image generation and editing via multiple AI image provid
 - **Generate** images from text prompts with size, quality, seed, and guidance control
 - **Edit** existing images with inpainting (mask-based) and outpainting (canvas extension)
 - **Status** and **models** commands to inspect current state and available models
-- **Interactive TUI** with interactive forms for auth, model selection, and provider switching
+- **Interactive TUI** with hand-crafted prompts for auth, model selection, and provider switching
 - **Info** inspect image metadata (dimensions, format, file size, color model)
 - **Retry** with exponential backoff on rate-limit and server errors
 - **JSON output** for scripting and piping
@@ -62,7 +62,7 @@ Supported platforms:
 ## Quick Start
 
 ```sh
-# Connect a provider (interactive TUI prompts for key, verification, and model)
+# Connect a provider (hand-crafted TUI prompts for key, verification, and model)
 potaco auth add openai
 
 # Or non-interactive:

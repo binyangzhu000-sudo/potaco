@@ -6,7 +6,6 @@ import (
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/huh"
 
 	"github.com/ncxton/potaco/internal/adapter"
 	"github.com/ncxton/potaco/internal/auth"
@@ -105,7 +104,7 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 // PickModel renders a Bubble Tea search program listing the
 // discovered models and returns the selected model ID. The user can
 // type to filter the list in real-time and navigate with arrow keys.
-// Returns huh.ErrUserAborted if the user cancels with Esc or Ctrl-C.
+// Returns errCancelled if the user cancels with Esc or Ctrl-C.
 // Returns an empty string when the filter matches no models and the user
 // presses Enter.
 func PickModel(providerName string, models []adapter.Model) (modelSelection, error) {
@@ -117,7 +116,7 @@ func PickModel(providerName string, models []adapter.Model) (modelSelection, err
 	}
 	if sm, ok := result.(*searchModel); ok {
 		if sm.quitted {
-			return modelSelection{}, huh.ErrUserAborted
+			return modelSelection{}, errCancelled
 		}
 		if sm.selected == "" {
 			return modelSelection{}, nil

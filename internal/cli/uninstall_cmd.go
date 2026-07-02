@@ -20,6 +20,7 @@ var uninstallCmd = &cobra.Command{
 // symlinks. It is a package-level variable so tests can override it with
 // a fake path instead of resolving the test binary itself.
 var findPotacoBinaryFn = findPotacoBinary
+var confirmActionFn = tui.ConfirmAction
 
 func init() {
 	uninstallCmd.Flags().BoolP("yes", "y", false, "skip confirmation prompts")
@@ -83,7 +84,7 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 
 	// Step 1: Confirm binary removal
 	if !yes {
-		confirmed, err := tui.ConfirmAction(fmt.Sprintf("This will remove the potaco binary at '%s'. Continue?", binaryPath))
+		confirmed, err := confirmActionFn(fmt.Sprintf("This will remove the potaco binary at '%s'. Continue?", binaryPath))
 		if err != nil {
 			fmt.Fprintln(out, "Cancelled.")
 			return nil
@@ -97,7 +98,12 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 	// Step 2: Ask about config removal
 	removeConfig := false
 	if !yes {
-		removeConfig, _ = tui.ConfirmAction(fmt.Sprintf("Also remove configuration and credentials at '%s'?", configDir))
+		var err error
+		removeConfig, err = confirmActionFn(fmt.Sprintf("Also remove configuration and credentials at '%s'?", configDir))
+		if err != nil {
+			fmt.Fprintln(out, "Cancelled.")
+			return nil
+		}
 	}
 
 	// Step 3: Final confirmation
@@ -107,7 +113,7 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 			summary += " and config directory"
 		}
 		summary += "?"
-		finalConfirm, err := tui.ConfirmAction(summary)
+		finalConfirm, err := confirmActionFn(summary)
 		if err != nil {
 			fmt.Fprintln(out, "Cancelled.")
 			return nil

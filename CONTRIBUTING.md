@@ -118,7 +118,7 @@ The following checks run on every PR:
 - Adapter tests use `httptest.Server` mocks and override `Adapter.backoff` and `Adapter.sleep` (via `SetBackoff`/`SetSleep`) to 1ms for fast retry tests
 - Credential tests verify encrypt/decrypt roundtrips with test keys and temp directories
 - Image tests use `t.TempDir()` for temp files and `bytes.Buffer` for in-memory roundtrips
-- TUI tests are minimal (smoke tests) since interactive forms require a TTY
+- TUI tests are minimal (smoke tests) since interactive prompts require a TTY
 - Use `--dry-run` for local testing without a real provider
 
 ## Releasing (Maintainers)

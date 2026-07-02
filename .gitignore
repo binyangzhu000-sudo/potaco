@@ -34,3 +34,6 @@ Thumbs.db
 
 # Superpowers specs and plans (local design docs, not shipped)
 docs/superpowers/
+
+# Local agent evidence and workflow state
+.omo/

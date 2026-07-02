@@ -6,18 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/charmbracelet/huh"
-
 	"github.com/ncxton/potaco/internal/adapter"
 	"github.com/ncxton/potaco/internal/auth"
 	"github.com/ncxton/potaco/internal/config"
 )
 
-// errCancelled is returned by form helpers when the user aborts a TUI flow.
-// It is normalized to a nil error by the callers so the command exits cleanly.
-var errCancelled = errors.New("cancelled")
-
-// RunAuthAdd launches the interactive auth add flow using huh forms.
+// RunAuthAdd launches the interactive auth add flow.
 // It prompts for an API key, verifies the provider, discovers models,
 // lets the user pick a model, and stores the credential.
 // If providerName is empty, shows a provider picker first.
@@ -100,18 +94,19 @@ func promptProvider() (string, error) {
 	if len(available) == 0 {
 		return "", fmt.Errorf("no providers available")
 	}
-	options := make([]huh.Option[string], 0, len(available))
+	options := make([]promptOption, 0, len(available))
 	for _, name := range available {
-		options = append(options, huh.NewOption(name, name))
+		options = append(options, promptOption{Label: name, Value: name})
 	}
-	var providerName string
-	form := newForm(huh.NewGroup(
-		huh.NewSelect[string]().
-			Title("Select a provider to connect:").
-			Options(options...).
-			Value(&providerName),
-	))
-	if err := runForm(form, "provider select"); err != nil {
+	providerName, err := runSelectPrompt("Select a provider to connect:", options)
+	if err != nil {
+		if isCancelled(err) {
+			fmt.Println("Cancelled.")
+			return "", errCancelled
+		}
+		return "", fmt.Errorf("provider select: %w", err)
+	}
+	if providerName == "" {
 		return "", err
 	}
 	return providerName, nil
@@ -134,20 +129,21 @@ func ensureProviderType(providerName string) (string, error) {
 	if isKnownProvider(providerName) {
 		return providerName, nil
 	}
-	var providerType string
-	options := []huh.Option[string]{
-		huh.NewOption("OpenAI-compatible", "openai-compatible"),
-		huh.NewOption("OpenAI", "openai"),
-		huh.NewOption("fal", "fal"),
-		huh.NewOption("Vercel AI Gateway", "vercel"),
+	options := []promptOption{
+		{Label: "OpenAI-compatible", Value: "openai-compatible"},
+		{Label: "OpenAI", Value: "openai"},
+		{Label: "fal", Value: "fal"},
+		{Label: "Vercel AI Gateway", Value: "vercel"},
 	}
-	form := newForm(huh.NewGroup(
-		huh.NewSelect[string]().
-			Title("Select provider type:").
-			Options(options...).
-			Value(&providerType),
-	))
-	if err := runForm(form, "provider type select"); err != nil {
+	providerType, err := runSelectPrompt("Select provider type:", options)
+	if err != nil {
+		if isCancelled(err) {
+			fmt.Println("Cancelled.")
+			return "", errCancelled
+		}
+		return "", fmt.Errorf("provider type select: %w", err)
+	}
+	if providerType == "" {
 		return "", err
 	}
 	return providerType, nil
@@ -163,14 +159,13 @@ func promptBaseURL(providerName, providerType string) (string, error) {
 	if !authAddRequiresBaseURL(providerName, providerType) {
 		return "", nil
 	}
-	var baseURL string
-	form := newForm(huh.NewGroup(
-		huh.NewInput().
-			Title("Enter base URL for the provider:").
-			Value(&baseURL),
-	))
-	if err := runForm(form, "base URL input"); err != nil {
-		return "", err
+	baseURL, err := runInputPrompt("Enter base URL for the provider:", "", false)
+	if err != nil {
+		if isCancelled(err) {
+			fmt.Println("Cancelled.")
+			return "", errCancelled
+		}
+		return "", fmt.Errorf("base URL input: %w", err)
 	}
 	baseURL = strings.TrimRight(baseURL, "/")
 	if baseURL == "" {
@@ -181,15 +176,13 @@ func promptBaseURL(providerName, providerType string) (string, error) {
 
 // promptAPIKey prompts for the provider API key.
 func promptAPIKey(providerName string) (string, error) {
-	var apiKey string
-	form := newForm(huh.NewGroup(
-		huh.NewInput().
-			Title(fmt.Sprintf("Enter API key for %s:", providerName)).
-			EchoMode(huh.EchoModePassword).
-			Value(&apiKey),
-	))
-	if err := runForm(form, "key input"); err != nil {
-		return "", err
+	apiKey, err := runInputPrompt(fmt.Sprintf("Enter API key for %s:", providerName), "", true)
+	if err != nil {
+		if isCancelled(err) {
+			fmt.Println("Cancelled.")
+			return "", errCancelled
+		}
+		return "", fmt.Errorf("key input: %w", err)
 	}
 	if apiKey == "" {
 		return "", fmt.Errorf("API key is required")
@@ -197,27 +190,14 @@ func promptAPIKey(providerName string) (string, error) {
 	return apiKey, nil
 }
 
-// runForm runs a huh form and maps user aborts to errCancelled.
-func runForm(form *huh.Form, label string) error {
-	if err := form.Run(); err != nil {
-		if isCancelled(err) {
-			fmt.Println("Cancelled.")
-			return errCancelled
-		}
-		return fmt.Errorf("%s: %w", label, err)
-	}
-	return nil
-}
-
 // confirmVerification asks whether to add a provider after verification failed.
 func confirmVerification(verifyErr error) (bool, error) {
-	var proceed bool
-	form := newForm(huh.NewGroup(
-		huh.NewConfirm().
-			Title(fmt.Sprintf("Verification failed: %s\nAdd anyway?", verifyErr)).
-			Value(&proceed),
-	))
-	if err := runForm(form, "confirm"); err != nil {
+	proceed, err := runConfirmPrompt(fmt.Sprintf("Verification failed: %s\nAdd anyway?", verifyErr))
+	if err != nil {
+		if isCancelled(err) {
+			fmt.Println("Cancelled.")
+			return false, errCancelled
+		}
 		return false, err
 	}
 	return proceed, nil
@@ -232,13 +212,12 @@ func promptModel(providerName string, models []adapter.Model) (modelSelection, e
 }
 
 func promptModelEditCapable(modelID string) (bool, error) {
-	var edit bool
-	form := newForm(huh.NewGroup(
-		huh.NewConfirm().
-			Title(fmt.Sprintf("Can %s edit images?", modelID)).
-			Value(&edit),
-	))
-	if err := runForm(form, "model edit capability"); err != nil {
+	edit, err := runConfirmPrompt(fmt.Sprintf("Can %s edit images?", modelID))
+	if err != nil {
+		if isCancelled(err) {
+			fmt.Println("Cancelled.")
+			return false, errCancelled
+		}
 		return false, err
 	}
 	return edit, nil

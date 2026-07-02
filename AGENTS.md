@@ -82,7 +82,7 @@ Provider credentials are managed via `auth add`:
 
 - Go 1.26, pure Go only (no CGO).
 - Standard `gofmt` formatting. Run `gofmt -l .` before committing; fix any flagged files.
-- Key dependencies: `spf13/cobra` (CLI), `charmbracelet/huh` (TUI forms), `charm.land/lipgloss/v2` (styling), `golang.org/x/image` (WebP decode), `golang.org/x/term` (TTY detection), `gopkg.in/yaml.v3` (config).
+- Key dependencies: `spf13/cobra` (CLI), `github.com/charmbracelet/bubbletea` (hand-crafted TUI programs), `charm.land/lipgloss/v2` (styling), `golang.org/x/image` (WebP decode), `golang.org/x/term` (TTY detection), `gopkg.in/yaml.v3` (config).
 - Internal image package is imported as `img` in CLI files to avoid collision with stdlib `image`.
 - No panics in library code. Use `fmt.Errorf` with `%w` for error wrapping.
 - Keep files focused: one responsibility per file, one subcommand per file in `cli/`.
@@ -98,7 +98,7 @@ Provider credentials are managed via `auth add`:
 - Adapter tests use `httptest.Server` mocks and override `Adapter.backoff` and `Adapter.sleep` (via `SetBackoff`/`SetSleep`) to 1ms for fast retry tests.
 - Credential tests verify encrypt/decrypt roundtrips with test keys and temp directories.
 - Image tests use `t.TempDir()` for temp files and `bytes.Buffer` for in-memory roundtrips.
-- TUI tests are minimal (smoke tests) since interactive forms require a TTY.
+- TUI tests are minimal (smoke tests) since interactive prompts require a TTY.
 
 ## Commit & Pull Request Guidelines
 

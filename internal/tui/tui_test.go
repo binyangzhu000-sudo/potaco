@@ -1,9 +1,10 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
-	"github.com/charmbracelet/huh"
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func TestIsInteractiveReturnsFalseInTestEnv(t *testing.T) {
@@ -34,20 +35,46 @@ func TestIsTTYReturnsFalseInTestEnv(t *testing.T) {
 	}
 }
 
-func TestNewFormReturnsFormWithEscQuit(t *testing.T) {
-	form := newForm(huh.NewGroup(
-		huh.NewConfirm().Title("test"),
-	))
-	if form == nil {
-		t.Fatal("newForm should return a non-nil form")
+func TestIsCancelledRecognizesPromptCancel(t *testing.T) {
+	if !isCancelled(errCancelled) {
+		t.Fatal("isCancelled should recognize prompt cancellation")
 	}
 }
 
-func TestNewFormNotNil(t *testing.T) {
-	form := newForm(huh.NewGroup(
-		huh.NewInput().Title("test"),
-	))
-	if form == nil {
-		t.Fatal("newForm should return non-nil form")
+func TestPromptInputMasksSecretAndPreservesValue(t *testing.T) {
+	m := &promptState{kind: promptKindInput, title: "Enter key", secret: true}
+
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("sk-test")})
+
+	if m.value != "sk-test" {
+		t.Fatalf("value = %q, want sk-test", m.value)
+	}
+	view := m.View()
+	if strings.Contains(view, "sk-test") {
+		t.Fatalf("secret view leaked value:\n%s", view)
+	}
+	if !strings.Contains(view, "*******") {
+		t.Fatalf("secret view missing mask:\n%s", view)
+	}
+}
+
+func TestPromptSelectMovesAndSelectsValue(t *testing.T) {
+	m := &promptState{
+		kind:  promptKindSelect,
+		title: "Select provider",
+		options: []promptOption{
+			{Label: "OpenAI", Value: "openai"},
+			{Label: "fal", Value: "fal"},
+		},
+	}
+
+	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+
+	if cmd == nil {
+		t.Fatal("enter should quit the prompt")
+	}
+	if m.selected != "fal" {
+		t.Fatalf("selected = %q, want fal", m.selected)
 	}
 }

@@ -50,7 +50,7 @@ func TestSearchFilterByID(t *testing.T) {
 		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("gpt")
+	m.query = "gpt"
 
 	m.applyFilter()
 
@@ -69,7 +69,7 @@ func TestSearchFilterByDisplayName(t *testing.T) {
 		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("flux")
+	m.query = "flux"
 
 	m.applyFilter()
 
@@ -87,7 +87,7 @@ func TestSearchFilterCaseInsensitive(t *testing.T) {
 		{ID: "flux-pro", DisplayName: "Flux Pro"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("gpt")
+	m.query = "gpt"
 
 	m.applyFilter()
 
@@ -102,7 +102,7 @@ func TestSearchFilterEmptyShowsAll(t *testing.T) {
 		{ID: "flux-pro", DisplayName: "Flux Pro"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("")
+	m.query = ""
 
 	m.applyFilter()
 
@@ -116,7 +116,7 @@ func TestSearchFilterNoMatch(t *testing.T) {
 		{ID: "gpt-image-2", DisplayName: "GPT Image 2"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("xyz123")
+	m.query = "xyz123"
 
 	m.applyFilter()
 
@@ -135,7 +135,7 @@ func TestSearchCursorClampsToFiltered(t *testing.T) {
 	m.cursor = 2 // at last item
 
 	// Filter to only 1 item
-	m.query.SetValue("schnell")
+	m.query = "schnell"
 	m.applyFilter()
 
 	// applyFilter calls clampCursor internally, so cursor should be 0

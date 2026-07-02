@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/huh"
 	"github.com/ncxton/potaco/internal/adapter"
 	_ "github.com/ncxton/potaco/internal/adapter/custom"
 	_ "github.com/ncxton/potaco/internal/adapter/fal"
@@ -125,7 +124,7 @@ func TestRunModelListCancelDoesNotPersist(t *testing.T) {
 	}
 
 	mockPicker := func(providerName string, models []adapter.Model) (modelSelection, error) {
-		return modelSelection{}, huh.ErrUserAborted
+		return modelSelection{}, errCancelled
 	}
 
 	err = runModelListWithPicker("openai", "sk-test", srv.URL, mockPicker)

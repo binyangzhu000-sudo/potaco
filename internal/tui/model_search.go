@@ -3,18 +3,9 @@ package tui
 import (
 	"strings"
 
-	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/ncxton/potaco/internal/adapter"
-)
-
-var (
-	modelTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("42"))
-	modelFocusStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
-	modelMutedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	modelEmptyStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
 )
 
 // searchModel is a custom Bubble Tea model for searching and selecting
@@ -25,7 +16,7 @@ type searchModel struct {
 	models       []adapter.Model
 	filtered     []adapter.Model
 	cursor       int
-	query        textinput.Model
+	query        string
 	selected     string
 	quitted      bool
 }
@@ -33,28 +24,22 @@ type searchModel struct {
 // newSearchModel creates a new searchModel initialized with the given
 // models. All models are shown initially (no filter applied).
 func newSearchModel(providerName string, models []adapter.Model) *searchModel {
-	ti := textinput.New()
-	ti.Prompt = "> "
-	ti.Placeholder = "Type to search..."
-	ti.Focus()
-
 	return &searchModel{
 		providerName: providerName,
 		models:       models,
 		filtered:     models,
-		query:        ti,
 	}
 }
 
 // Init implements tea.Model.
 func (m *searchModel) Init() tea.Cmd {
-	return textinput.Blink
+	return nil
 }
 
 // applyFilter updates m.filtered based on the current query value.
 // Filtering is case-insensitive and matches against both ID and DisplayName.
 func (m *searchModel) applyFilter() {
-	q := strings.ToLower(m.query.Value())
+	q := strings.ToLower(m.query)
 	if q == "" {
 		m.filtered = m.models
 		m.clampCursor()
@@ -101,19 +86,16 @@ func (m *searchModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if len(m.filtered) > 0 {
 				m.cursor = (m.cursor - 1 + len(m.filtered)) % len(m.filtered)
 			}
-		default:
-			// Any other key: let the text input handle it, then re-filter.
-			var cmd tea.Cmd
-			m.query, cmd = m.query.Update(msg)
+		case tea.KeyBackspace:
+			m.query = trimLastRune(m.query)
 			m.applyFilter()
-			return m, cmd
+		case tea.KeyRunes, tea.KeySpace:
+			m.query += msg.String()
+			m.applyFilter()
 		}
 		return m, nil
 	default:
-		// Forward non-key messages to the text input (e.g. blink).
-		var cmd tea.Cmd
-		m.query, cmd = m.query.Update(msg)
-		return m, cmd
+		return m, nil
 	}
 }
 
@@ -121,10 +103,15 @@ func (m *searchModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *searchModel) View() string {
 	var b strings.Builder
 
-	b.WriteString(modelTitleStyle.Render("Select a model for " + m.providerName))
+	b.WriteString(promptTitleStyle.Render("Select a model for " + m.providerName))
 	b.WriteString("\n\n")
 
-	b.WriteString(m.query.View())
+	b.WriteString(promptFocusStyle.Render("> "))
+	if m.query == "" {
+		b.WriteString(promptMutedStyle.Render("Type to search..."))
+	} else {
+		b.WriteString(m.query)
+	}
 	b.WriteString("\n\n")
 
 	for i, model := range m.filtered {
@@ -137,7 +124,7 @@ func (m *searchModel) View() string {
 			label += "  " + model.DisplayName
 		}
 		if i == m.cursor {
-			label = modelFocusStyle.Render(label)
+			label = promptFocusStyle.Render(label)
 		}
 		b.WriteString(cursor)
 		b.WriteString(label)
@@ -145,12 +132,12 @@ func (m *searchModel) View() string {
 	}
 
 	if len(m.filtered) == 0 {
-		b.WriteString(modelEmptyStyle.Render("  No matching models."))
+		b.WriteString(promptErrorStyle.Render("  No matching models."))
 		b.WriteString("\n")
 	}
 
 	b.WriteString("\n")
-	b.WriteString(modelMutedStyle.Render("  \u2191\u2193 navigate  enter select  esc cancel"))
+	b.WriteString(promptMutedStyle.Render("  \u2191\u2193 navigate  enter select  esc cancel"))
 	b.WriteString("\n")
 
 	return b.String()
