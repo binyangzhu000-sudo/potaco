@@ -21,7 +21,7 @@ Terminal typography uses the user's monospace font. Prompt titles and helper key
 
 ## 4. Spacing & Layout
 
-All TUI prompts use one leading blank line, single-line titles aligned to the option/input text column, compact controls directly below the title, and one blank line before help. Lists use a two-cell cursor gutter so selected and unselected rows never shift.
+All TUI prompts use one leading blank line, single-line titles aligned to the option/input text column, one blank line before controls, and one blank line before help. Prompt steps render in the alternate screen so completing one step replaces it with the next instead of appending below it. Lists use a two-cell cursor gutter with a Nerd Font chevron so selected and unselected rows never shift.
 
 ## 5. Components
 

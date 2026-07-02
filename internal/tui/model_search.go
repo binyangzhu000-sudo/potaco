@@ -111,9 +111,9 @@ func (m *searchModel) View() tea.View {
 
 	b.WriteString("\n")
 	b.WriteString(renderPromptTitle("Select a model for " + m.providerName))
-	b.WriteString("\n")
+	b.WriteString("\n\n")
 
-	b.WriteString(promptFocusStyle.Render("> "))
+	b.WriteString(promptTextInset)
 	if m.query == "" {
 		b.WriteString(promptMutedStyle.Render("Type to search..."))
 	} else {
@@ -124,7 +124,7 @@ func (m *searchModel) View() tea.View {
 	for i, model := range m.filtered {
 		cursor := "  "
 		if i == m.cursor {
-			cursor = "> "
+			cursor = " "
 		}
 		label := model.ID
 		if model.DisplayName != "" && model.DisplayName != model.ID {
@@ -148,6 +148,7 @@ func (m *searchModel) View() tea.View {
 	b.WriteString("\n")
 
 	view := tea.NewView(b.String())
+	view.AltScreen = true
 	view.Cursor = tea.NewCursor(inputCursorX(m.query), inputLineY)
 	return view
 }

@@ -19,6 +19,12 @@ func TestSearchModelViewIncludesStyledTitleAndBadgeText(t *testing.T) {
 	if !strings.Contains(view, "Select a model for openai") {
 		t.Fatalf("view missing title:\n%s", view)
 	}
+	if strings.Contains(view, "> Type to search") {
+		t.Fatalf("search filter should not show picker marker:\n%s", view)
+	}
+	if !strings.Contains(view, " ") || strings.Contains(view, "> gpt-image-1") {
+		t.Fatalf("model list should use Nerd Font picker cursor:\n%s", view)
+	}
 	if strings.Contains(view, "[edit]") {
 		t.Fatalf("view should not show discovered edit badge:\n%s", view)
 	}
@@ -256,5 +262,8 @@ func TestSearchHandlesPasteAndShowsCursor(t *testing.T) {
 	}
 	if m.View().Cursor == nil {
 		t.Fatal("search view should expose a cursor")
+	}
+	if !m.View().AltScreen {
+		t.Fatal("search view should use alternate screen")
 	}
 }

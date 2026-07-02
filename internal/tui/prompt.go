@@ -27,7 +27,7 @@ var (
 
 const (
 	promptTextInset = "  "
-	inputLineY      = 2
+	inputLineY      = 3
 )
 
 type promptOption struct {
@@ -202,7 +202,7 @@ func (m *promptState) View() tea.View {
 	var b strings.Builder
 	b.WriteString("\n")
 	b.WriteString(renderPromptTitle(m.title))
-	b.WriteString("\n")
+	b.WriteString("\n\n")
 	switch m.kind {
 	case promptKindSelect:
 		m.viewSelect(&b)
@@ -215,6 +215,7 @@ func (m *promptState) View() tea.View {
 	b.WriteString(m.help())
 	b.WriteString("\n")
 	view := tea.NewView(b.String())
+	view.AltScreen = true
 	if m.kind == promptKindInput {
 		view.Cursor = tea.NewCursor(inputCursorX(m.inputDisplayValue()), inputLineY)
 	}
@@ -231,7 +232,7 @@ func (m *promptState) viewSelect(b *strings.Builder) {
 		cursor := "  "
 		label := option.Label
 		if i == m.cursor {
-			cursor = "> "
+			cursor = " "
 			label = promptFocusStyle.Render(label)
 		}
 		b.WriteString(cursor)
@@ -250,12 +251,11 @@ func (m *promptState) viewConfirm(b *strings.Builder) {
 	yes := "Yes"
 	no := "No"
 	if m.confirm {
-		yes = promptFocusStyle.Render("> Yes")
-		no = "  No"
+		yes = promptFocusStyle.Render("Yes")
 	} else {
-		yes = "  Yes"
-		no = promptFocusStyle.Render("> No")
+		no = promptFocusStyle.Render("No")
 	}
+	b.WriteString(promptTextInset)
 	b.WriteString(yes)
 	b.WriteString("    ")
 	b.WriteString(no)
@@ -292,6 +292,7 @@ func renderPromptTitle(title string) string {
 
 func renderHelp(parts ...string) string {
 	var b strings.Builder
+	b.WriteString(promptTextInset)
 	for i, part := range parts {
 		if part == "" {
 			continue

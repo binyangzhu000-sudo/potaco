@@ -95,6 +95,9 @@ func TestPromptInputHandlesPasteAndShowsCursor(t *testing.T) {
 	if view.Cursor == nil {
 		t.Fatal("input view should expose a cursor")
 	}
+	if !view.AltScreen {
+		t.Fatal("input view should use alternate screen")
+	}
 }
 
 func TestPromptHelpBoldsKeystrokes(t *testing.T) {
@@ -106,6 +109,12 @@ func TestPromptHelpBoldsKeystrokes(t *testing.T) {
 	}
 	if !strings.Contains(view, "  \x1b[1;38;5;42mEnter") {
 		t.Fatalf("title should align with prompt text column:\n%q", view)
+	}
+	if !strings.Contains(view, "  \x1b[1;38;5;42mEnter\x1b[m\n\n") {
+		t.Fatalf("title should have one blank line before content:\n%q", view)
+	}
+	if !strings.Contains(view, "\n  \x1b[37menter") {
+		t.Fatalf("help should align with prompt text column:\n%q", view)
 	}
 	if strings.Contains(view, "\x1b[1;37menter") || strings.Contains(view, "\x1b[1menter") {
 		t.Fatalf("help key should not be bold:\n%q", view)
@@ -131,6 +140,10 @@ func TestPromptSelectMovesAndSelectsValue(t *testing.T) {
 		},
 	}
 
+	if view := m.View().Content; !strings.Contains(view, " ") || strings.Contains(view, "> OpenAI") {
+		t.Fatalf("select view should use Nerd Font picker cursor:\n%q", view)
+	}
+
 	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}))
 
@@ -149,6 +162,9 @@ func TestPromptConfirmSpaceTogglesWithBubbleTeaV2Keystroke(t *testing.T) {
 
 	if !m.confirm {
 		t.Fatal("space should toggle confirm to true")
+	}
+	if view := m.View().Content; strings.Contains(view, "> Yes") || strings.Contains(view, "> No") {
+		t.Fatalf("confirm view should not show picker marker:\n%q", view)
 	}
 }
 
