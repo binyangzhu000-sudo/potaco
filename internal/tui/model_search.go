@@ -68,6 +68,10 @@ func (m *searchModel) clampCursor() {
 // Update implements tea.Model.
 func (m *searchModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.PasteMsg:
+		m.query += msg.Content
+		m.applyFilter()
+		return m, nil
 	case tea.KeyPressMsg:
 		switch msg.Keystroke() {
 		case "esc", "ctrl+c":
@@ -105,8 +109,9 @@ func (m *searchModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *searchModel) View() tea.View {
 	var b strings.Builder
 
-	b.WriteString(promptTitleStyle.Render("Select a model for " + m.providerName))
-	b.WriteString("\n\n")
+	b.WriteString("\n")
+	b.WriteString(renderPromptTitle("Select a model for " + m.providerName))
+	b.WriteString("\n")
 
 	b.WriteString(promptFocusStyle.Render("> "))
 	if m.query == "" {
@@ -114,7 +119,7 @@ func (m *searchModel) View() tea.View {
 	} else {
 		b.WriteString(m.query)
 	}
-	b.WriteString("\n\n")
+	b.WriteString("\n")
 
 	for i, model := range m.filtered {
 		cursor := "  "
@@ -139,8 +144,10 @@ func (m *searchModel) View() tea.View {
 	}
 
 	b.WriteString("\n")
-	b.WriteString(promptMutedStyle.Render("  \u2191\u2193 navigate  enter select  esc cancel"))
+	b.WriteString(renderHelp("  ", "↑↓", " navigate  ", "enter", " select  ", "esc", " cancel"))
 	b.WriteString("\n")
 
-	return tea.NewView(b.String())
+	view := tea.NewView(b.String())
+	view.Cursor = tea.NewCursor(inputCursorX(m.query), inputLineY)
+	return view
 }

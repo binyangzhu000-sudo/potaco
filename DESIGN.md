@@ -2,7 +2,7 @@
 
 ## 1. Atmosphere & Identity
 
-Potaco feels like a compact creative console: direct, precise, and image-native without becoming flashy. The signature is a teal focus rail on a charcoal terminal surface, with quiet captions and decisive selection states.
+Potaco feels like a compact creative console: direct, precise, and image-native without becoming flashy. The signature is a teal focus rail on a charcoal terminal surface, with quiet captions, decisive selection states, and one small potato title mark.
 
 ## 2. Color
 
@@ -17,11 +17,11 @@ Potaco feels like a compact creative console: direct, precise, and image-native 
 
 ## 3. Typography
 
-Terminal typography uses the user's monospace font. Prompt titles are bold, options are regular, and helper text is muted. No negative tracking or decorative glyphs.
+Terminal typography uses the user's monospace font. Prompt titles and helper keystrokes are bold, options are regular, and helper text is muted. No negative tracking or decorative glyphs beyond the single prompt title emoji.
 
 ## 4. Spacing & Layout
 
-All TUI prompts use single-line titles, one blank line before controls, and one blank line before help. Lists use a two-cell cursor gutter so selected and unselected rows never shift.
+All TUI prompts use one leading blank line, single-line titles, compact controls directly below the title, and one blank line before help. Lists use a two-cell cursor gutter so selected and unselected rows never shift.
 
 ## 5. Components
 

@@ -21,8 +21,11 @@ var (
 	promptTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("42"))
 	promptFocusStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
 	promptMutedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+	promptKeyStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("8"))
 	promptErrorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
 )
+
+const inputLineY = 2
 
 type promptOption struct {
 	Label string
@@ -107,24 +110,32 @@ func (m *promptState) Init() tea.Cmd {
 }
 
 func (m *promptState) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
-	if !ok {
+	switch msg := msg.(type) {
+	case tea.PasteMsg:
+		if m.kind == promptKindInput {
+			m.value += msg.Content
+		}
 		return m, nil
-	}
-	k := key.Key()
-	if k.Code == tea.KeyEsc || k.Code == 'c' && k.Mod == tea.ModCtrl {
-		m.cancel = true
-		return m, tea.Quit
-	}
-	switch m.kind {
-	case promptKindSelect:
-		return m.updateSelect(key)
-	case promptKindInput:
-		return m.updateInput(key)
-	case promptKindConfirm:
-		return m.updateConfirm(key)
 	default:
-		return m, nil
+		key, ok := msg.(tea.KeyPressMsg)
+		if !ok {
+			return m, nil
+		}
+		k := key.Key()
+		if k.Code == tea.KeyEsc || k.Code == 'c' && k.Mod == tea.ModCtrl {
+			m.cancel = true
+			return m, tea.Quit
+		}
+		switch m.kind {
+		case promptKindSelect:
+			return m.updateSelect(key)
+		case promptKindInput:
+			return m.updateInput(key)
+		case promptKindConfirm:
+			return m.updateConfirm(key)
+		default:
+			return m, nil
+		}
 	}
 }
 
@@ -186,8 +197,9 @@ func trimLastRune(s string) string {
 
 func (m *promptState) View() tea.View {
 	var b strings.Builder
-	b.WriteString(promptTitleStyle.Render(m.title))
-	b.WriteString("\n\n")
+	b.WriteString("\n")
+	b.WriteString(renderPromptTitle(m.title))
+	b.WriteString("\n")
 	switch m.kind {
 	case promptKindSelect:
 		m.viewSelect(&b)
@@ -197,9 +209,13 @@ func (m *promptState) View() tea.View {
 		m.viewConfirm(&b)
 	}
 	b.WriteString("\n")
-	b.WriteString(promptMutedStyle.Render(m.help()))
+	b.WriteString(m.help())
 	b.WriteString("\n")
-	return tea.NewView(b.String())
+	view := tea.NewView(b.String())
+	if m.kind == promptKindInput {
+		view.Cursor = tea.NewCursor(inputCursorX(m.inputDisplayValue()), inputLineY)
+	}
+	return view
 }
 
 func (m *promptState) viewSelect(b *strings.Builder) {
@@ -222,12 +238,8 @@ func (m *promptState) viewSelect(b *strings.Builder) {
 }
 
 func (m *promptState) viewInput(b *strings.Builder) {
-	value := m.value
-	if m.secret && value != "" {
-		value = strings.Repeat("*", utf8.RuneCountInString(value))
-	}
 	b.WriteString(promptFocusStyle.Render("> "))
-	b.WriteString(value)
+	b.WriteString(m.inputDisplayValue())
 	b.WriteString("\n")
 }
 
@@ -250,12 +262,42 @@ func (m *promptState) viewConfirm(b *strings.Builder) {
 func (m *promptState) help() string {
 	switch m.kind {
 	case promptKindSelect:
-		return "up/down navigate  enter select  esc cancel"
+		return renderHelp("", "up/down", " navigate  ", "enter", " select  ", "esc", " cancel")
 	case promptKindInput:
-		return "enter submit  esc cancel"
+		return renderHelp("", "enter", " submit  ", "esc", " cancel")
 	case promptKindConfirm:
-		return "left/right toggle  y/n choose  enter submit  esc cancel"
+		return renderHelp("", "left/right", " toggle  ", "y/n", " choose  ", "enter", " submit  ", "esc", " cancel")
 	default:
-		return "esc cancel"
+		return renderHelp("", "esc", " cancel")
 	}
+}
+
+func (m *promptState) inputDisplayValue() string {
+	if m.secret && m.value != "" {
+		return strings.Repeat("*", utf8.RuneCountInString(m.value))
+	}
+	return m.value
+}
+
+func inputCursorX(value string) int {
+	return 2 + lipgloss.Width(value)
+}
+
+func renderPromptTitle(title string) string {
+	return promptTitleStyle.Render("🥔 " + title)
+}
+
+func renderHelp(parts ...string) string {
+	var b strings.Builder
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		if i%2 == 1 {
+			b.WriteString(promptKeyStyle.Render(part))
+			continue
+		}
+		b.WriteString(promptMutedStyle.Render(part))
+	}
+	return b.String()
 }

@@ -238,3 +238,23 @@ func TestSearchKeyboardFilteringAndNavigationWithBubbleTeaV2(t *testing.T) {
 		t.Fatalf("backspace query = %q, want flu", m.query)
 	}
 }
+
+func TestSearchHandlesPasteAndShowsCursor(t *testing.T) {
+	models := []adapter.Model{
+		{ID: "gpt-image-2", DisplayName: "GPT Image 2"},
+		{ID: "flux-pro", DisplayName: "Flux Pro"},
+	}
+	m := newSearchModel("openai", models)
+
+	m.Update(tea.PasteMsg{Content: "flux"})
+
+	if m.query != "flux" {
+		t.Fatalf("query = %q, want pasted filter", m.query)
+	}
+	if len(m.filtered) != 1 || m.filtered[0].ID != "flux-pro" {
+		t.Fatalf("filtered = %#v, want only flux-pro", m.filtered)
+	}
+	if m.View().Cursor == nil {
+		t.Fatal("search view should expose a cursor")
+	}
+}

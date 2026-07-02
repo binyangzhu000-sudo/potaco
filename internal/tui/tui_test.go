@@ -58,6 +58,32 @@ func TestPromptInputMasksSecretAndPreservesValue(t *testing.T) {
 	}
 }
 
+func TestPromptInputHandlesPasteAndShowsCursor(t *testing.T) {
+	m := &promptState{kind: promptKindInput, title: "Enter URL"}
+
+	m.Update(tea.PasteMsg{Content: "https://api.example.com/v1"})
+
+	if m.value != "https://api.example.com/v1" {
+		t.Fatalf("value = %q, want pasted URL", m.value)
+	}
+	view := m.View()
+	if view.Cursor == nil {
+		t.Fatal("input view should expose a cursor")
+	}
+}
+
+func TestPromptHelpBoldsKeystrokes(t *testing.T) {
+	m := &promptState{kind: promptKindInput, title: "Enter"}
+
+	view := m.View().Content
+	if !strings.Contains(view, "\x1b[1;90menter") {
+		t.Fatalf("help should bold enter key:\n%q", view)
+	}
+	if !strings.Contains(view, "\x1b[1;90mesc") {
+		t.Fatalf("help should bold esc key:\n%q", view)
+	}
+}
+
 func TestPromptSelectMovesAndSelectsValue(t *testing.T) {
 	m := &promptState{
 		kind:  promptKindSelect,
