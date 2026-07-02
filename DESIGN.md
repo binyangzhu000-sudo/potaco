@@ -2,7 +2,7 @@
 
 ## 1. Atmosphere & Identity
 
-Potaco feels like a compact creative console: direct, precise, and image-native without becoming flashy. The signature is a teal focus rail on a charcoal terminal surface, with quiet captions, decisive selection states, and one small potato title mark.
+Potaco feels like a compact creative console: direct, precise, and image-native without becoming flashy. The signature is a teal focus rail on a charcoal terminal surface, with quiet captions and decisive selection states.
 
 ## 2. Color
 
@@ -17,7 +17,7 @@ Potaco feels like a compact creative console: direct, precise, and image-native 
 
 ## 3. Typography
 
-Terminal typography uses the user's monospace font. Prompt titles and helper keystrokes are bold, options are regular, and helper text is muted. No negative tracking or decorative glyphs beyond the single prompt title emoji.
+Terminal typography uses the user's monospace font. Prompt titles and helper keystrokes are bold, options are regular, and helper text is muted. No negative tracking or decorative glyphs.
 
 ## 4. Spacing & Layout
 

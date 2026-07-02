@@ -144,7 +144,7 @@ func (m *searchModel) View() tea.View {
 	}
 
 	b.WriteString("\n")
-	b.WriteString(renderHelp("  ", "↑↓", " navigate  ", "enter", " select  ", "esc", " cancel"))
+	b.WriteString(renderHelp("", "↑↓", " navigate  ", "enter", " select  ", "esc", " cancel"))
 	b.WriteString("\n")
 
 	view := tea.NewView(b.String())

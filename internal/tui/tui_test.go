@@ -76,6 +76,9 @@ func TestPromptHelpBoldsKeystrokes(t *testing.T) {
 	m := &promptState{kind: promptKindInput, title: "Enter"}
 
 	view := m.View().Content
+	if strings.Contains(view, "🥔") {
+		t.Fatalf("prompt title should not include emoji:\n%q", view)
+	}
 	if !strings.Contains(view, "\x1b[1;90menter") {
 		t.Fatalf("help should bold enter key:\n%q", view)
 	}

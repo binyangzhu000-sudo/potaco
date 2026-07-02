@@ -284,7 +284,7 @@ func inputCursorX(value string) int {
 }
 
 func renderPromptTitle(title string) string {
-	return promptTitleStyle.Render("🥔 " + title)
+	return promptTitleStyle.Render(title)
 }
 
 func renderHelp(parts ...string) string {
