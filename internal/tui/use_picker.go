@@ -43,7 +43,7 @@ func RunUsePicker() error {
 		return fmt.Errorf("set active provider: %w", err)
 	}
 
-	fmt.Printf("Switched to provider '%s'.\n", providerName)
+	printSuccess("Switched to provider '%s'.", providerName)
 	return nil
 }
 

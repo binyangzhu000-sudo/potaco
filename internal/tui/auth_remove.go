@@ -61,6 +61,6 @@ func RunAuthRemove(providerName string) error {
 		return fmt.Errorf("remove provider: %w", err)
 	}
 
-	fmt.Printf("Provider '%s' removed.\n", providerName)
+	printSuccess("Provider '%s' removed.", providerName)
 	return nil
 }

@@ -131,7 +131,7 @@ func (m *searchModel) View() tea.View {
 			label += "  " + model.DisplayName
 		}
 		if i == m.cursor {
-			label = promptFocusStyle.Render(label)
+			label = promptPickerStyle.Render(label)
 		}
 		b.WriteString(cursor)
 		b.WriteString(label)

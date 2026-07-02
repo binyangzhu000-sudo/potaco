@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 var (
@@ -18,11 +19,13 @@ var (
 	runInputPrompt   = runInput
 	runConfirmPrompt = ConfirmAction
 
-	promptTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("42"))
-	promptFocusStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
-	promptMutedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	promptKeyStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("7"))
-	promptErrorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
+	promptTitleStyle   = lipgloss.NewStyle().Bold(true)
+	promptFocusStyle   = lipgloss.NewStyle()
+	promptPickerStyle  = lipgloss.NewStyle().Reverse(true)
+	promptMutedStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+	promptKeyStyle     = lipgloss.NewStyle()
+	promptSuccessStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
+	promptErrorStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
 )
 
 const (
@@ -96,7 +99,7 @@ func ConfirmAction(prompt string) (bool, error) {
 }
 
 func runPrompt(m *promptState) (*promptState, error) {
-	p := tea.NewProgram(m, tea.WithOutput(os.Stderr))
+	p := newPromptProgram(m)
 	result, err := p.Run()
 	if err != nil {
 		return nil, err
@@ -108,6 +111,10 @@ func runPrompt(m *promptState) (*promptState, error) {
 	return pm, nil
 }
 
+func newPromptProgram(m tea.Model) *tea.Program {
+	return tea.NewProgram(m, tea.WithOutput(os.Stderr), tea.WithColorProfile(colorprofile.ANSI256))
+}
+
 func (m *promptState) Init() tea.Cmd {
 	return nil
 }
@@ -117,6 +124,9 @@ func (m *promptState) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.PasteMsg:
 		if m.kind == promptKindInput {
 			m.value += msg.Content
+		}
+		if m.kind == promptKindConfirm {
+			m.updateConfirmValue(msg.Content)
 		}
 		return m, nil
 	default:
@@ -171,23 +181,25 @@ func (m *promptState) updateInput(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 func (m *promptState) updateConfirm(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch key.Keystroke() {
 	case "enter":
+		m.confirm = m.value != "n"
 		m.done = true
 		return m, tea.Quit
-	case "left", "right", "tab", "up", "down", "space":
-		m.confirm = !m.confirm
+	case "backspace":
+		m.value = trimLastRune(m.value)
 	default:
-		switch strings.ToLower(key.Key().Text) {
-		case "y":
-			m.confirm = true
-			m.done = true
-			return m, tea.Quit
-		case "n":
-			m.confirm = false
-			m.done = true
-			return m, tea.Quit
-		}
+		m.updateConfirmValue(key.Key().Text)
 	}
 	return m, nil
+}
+
+func (m *promptState) updateConfirmValue(text string) {
+	for _, r := range strings.ToLower(text) {
+		switch r {
+		case 'y', 'n':
+			m.value = string(r)
+			return
+		}
+	}
 }
 
 func trimLastRune(s string) string {
@@ -196,112 +208,4 @@ func trimLastRune(s string) string {
 	}
 	_, size := utf8.DecodeLastRuneInString(s)
 	return s[:len(s)-size]
-}
-
-func (m *promptState) View() tea.View {
-	var b strings.Builder
-	b.WriteString("\n")
-	b.WriteString(renderPromptTitle(m.title))
-	b.WriteString("\n\n")
-	switch m.kind {
-	case promptKindSelect:
-		m.viewSelect(&b)
-	case promptKindInput:
-		m.viewInput(&b)
-	case promptKindConfirm:
-		m.viewConfirm(&b)
-	}
-	b.WriteString("\n")
-	b.WriteString(m.help())
-	b.WriteString("\n")
-	view := tea.NewView(b.String())
-	view.AltScreen = true
-	if m.kind == promptKindInput {
-		view.Cursor = tea.NewCursor(inputCursorX(m.inputDisplayValue()), inputLineY)
-	}
-	return view
-}
-
-func (m *promptState) viewSelect(b *strings.Builder) {
-	if len(m.options) == 0 {
-		b.WriteString(promptErrorStyle.Render("  No options available."))
-		b.WriteString("\n")
-		return
-	}
-	for i, option := range m.options {
-		cursor := "  "
-		label := option.Label
-		if i == m.cursor {
-			cursor = " "
-			label = promptFocusStyle.Render(label)
-		}
-		b.WriteString(cursor)
-		b.WriteString(label)
-		b.WriteString("\n")
-	}
-}
-
-func (m *promptState) viewInput(b *strings.Builder) {
-	b.WriteString(promptFocusStyle.Render("> "))
-	b.WriteString(m.inputDisplayValue())
-	b.WriteString("\n")
-}
-
-func (m *promptState) viewConfirm(b *strings.Builder) {
-	yes := "Yes"
-	no := "No"
-	if m.confirm {
-		yes = promptFocusStyle.Render("Yes")
-	} else {
-		no = promptFocusStyle.Render("No")
-	}
-	b.WriteString(promptTextInset)
-	b.WriteString(yes)
-	b.WriteString("    ")
-	b.WriteString(no)
-	b.WriteString("\n")
-}
-
-func (m *promptState) help() string {
-	switch m.kind {
-	case promptKindSelect:
-		return renderHelp("", "up/down", " navigate  ", "enter", " select  ", "esc", " cancel")
-	case promptKindInput:
-		return renderHelp("", "enter", " submit  ", "esc", " cancel")
-	case promptKindConfirm:
-		return renderHelp("", "left/right", " toggle  ", "y/n", " choose  ", "enter", " submit  ", "esc", " cancel")
-	default:
-		return renderHelp("", "esc", " cancel")
-	}
-}
-
-func (m *promptState) inputDisplayValue() string {
-	if m.secret && m.value != "" {
-		return strings.Repeat("*", utf8.RuneCountInString(m.value))
-	}
-	return m.value
-}
-
-func inputCursorX(value string) int {
-	return 2 + lipgloss.Width(value)
-}
-
-func renderPromptTitle(title string) string {
-	return promptTextInset + promptTitleStyle.Render(title)
-}
-
-func renderHelp(parts ...string) string {
-	var b strings.Builder
-	b.WriteString(promptTextInset)
-	for i, part := range parts {
-		if part == "" {
-			continue
-		}
-		if i%2 == 1 {
-			b.WriteString(promptKeyStyle.Render(part))
-			continue
-		}
-		b.WriteString(promptMutedStyle.Render(part))
-	}
-	return b.String()
 }

@@ -3,9 +3,6 @@ package tui
 import (
 	"context"
 	"fmt"
-	"os"
-
-	tea "charm.land/bubbletea/v2"
 
 	"github.com/ncxton/potaco/internal/adapter"
 	"github.com/ncxton/potaco/internal/auth"
@@ -97,7 +94,7 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 	if err := mgr.SetModelEdit(providerName, selected.ID, selected.Edit); err != nil {
 		return fmt.Errorf("set model edit capability: %w", err)
 	}
-	fmt.Printf("Switched to model '%s'.\n", selected.ID)
+	printSuccess("Switched to model '%s'.", selected.ID)
 	return nil
 }
 
@@ -109,7 +106,7 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 // presses Enter.
 func PickModel(providerName string, models []adapter.Model) (modelSelection, error) {
 	m := newSearchModel(providerName, models)
-	p := tea.NewProgram(m, tea.WithOutput(os.Stderr))
+	p := newPromptProgram(m)
 	result, err := p.Run()
 	if err != nil {
 		return modelSelection{}, fmt.Errorf("model search: %w", err)

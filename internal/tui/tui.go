@@ -16,6 +16,10 @@ var printCancelled = func() {
 	fmt.Println(promptErrorStyle.Render(" Cancelled."))
 }
 
+var printSuccess = func(format string, args ...any) {
+	fmt.Printf(promptSuccessStyle.Render(format)+"\n", args...)
+}
+
 // SetNonInteractive enables or disables non-interactive mode. When true,
 // IsInteractive returns false regardless of TTY status.
 func SetNonInteractive(v bool) {

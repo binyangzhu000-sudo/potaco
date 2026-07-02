@@ -241,6 +241,6 @@ func addProvider(providerName, providerType, apiKey, baseURL, modelID string, ed
 			return fmt.Errorf("set model edit capability: %w", err)
 		}
 	}
-	fmt.Printf("Provider '%s' added successfully.\n", providerName)
+	printSuccess("Provider '%s' added successfully.", providerName)
 	return nil
 }
