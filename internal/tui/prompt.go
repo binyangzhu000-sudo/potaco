@@ -21,11 +21,14 @@ var (
 	promptTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("42"))
 	promptFocusStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("6"))
 	promptMutedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
-	promptKeyStyle   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("8"))
+	promptKeyStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("7"))
 	promptErrorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
 )
 
-const inputLineY = 2
+const (
+	promptTextInset = "  "
+	inputLineY      = 2
+)
 
 type promptOption struct {
 	Label string
@@ -284,7 +287,7 @@ func inputCursorX(value string) int {
 }
 
 func renderPromptTitle(title string) string {
-	return promptTitleStyle.Render(title)
+	return promptTextInset + promptTitleStyle.Render(title)
 }
 
 func renderHelp(parts ...string) string {

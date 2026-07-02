@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"io"
+	"os"
 	"strings"
 	"testing"
 
@@ -38,6 +40,29 @@ func TestIsTTYReturnsFalseInTestEnv(t *testing.T) {
 func TestIsCancelledRecognizesPromptCancel(t *testing.T) {
 	if !isCancelled(errCancelled) {
 		t.Fatal("isCancelled should recognize prompt cancellation")
+	}
+}
+
+func TestPrintCancelledRendersRedIcon(t *testing.T) {
+	oldStdout := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("pipe: %v", err)
+	}
+	os.Stdout = w
+	t.Cleanup(func() { os.Stdout = oldStdout })
+
+	printCancelled()
+
+	if err := w.Close(); err != nil {
+		t.Fatalf("close writer: %v", err)
+	}
+	out, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatalf("read output: %v", err)
+	}
+	if !strings.Contains(string(out), "\x1b[38;5;203m Cancelled.") {
+		t.Fatalf("cancel output should be red with Nerd Font icon prefix, got %q", string(out))
 	}
 }
 
@@ -79,11 +104,20 @@ func TestPromptHelpBoldsKeystrokes(t *testing.T) {
 	if strings.Contains(view, "🥔") {
 		t.Fatalf("prompt title should not include emoji:\n%q", view)
 	}
-	if !strings.Contains(view, "\x1b[1;90menter") {
-		t.Fatalf("help should bold enter key:\n%q", view)
+	if !strings.Contains(view, "  \x1b[1;38;5;42mEnter") {
+		t.Fatalf("title should align with prompt text column:\n%q", view)
 	}
-	if !strings.Contains(view, "\x1b[1;90mesc") {
-		t.Fatalf("help should bold esc key:\n%q", view)
+	if strings.Contains(view, "\x1b[1;37menter") || strings.Contains(view, "\x1b[1menter") {
+		t.Fatalf("help key should not be bold:\n%q", view)
+	}
+	if !strings.Contains(view, "\x1b[37menter") {
+		t.Fatalf("help key should be white:\n%q", view)
+	}
+	if !strings.Contains(view, "\x1b[90m submit") {
+		t.Fatalf("help description should stay muted:\n%q", view)
+	}
+	if !strings.Contains(view, "\x1b[37mesc") {
+		t.Fatalf("help key should be white:\n%q", view)
 	}
 }
 

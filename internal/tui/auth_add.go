@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/ncxton/potaco/internal/adapter"
@@ -101,7 +102,7 @@ func promptProvider() (string, error) {
 	providerName, err := runSelectPrompt("Select a provider to connect:", options)
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return "", errCancelled
 		}
 		return "", fmt.Errorf("provider select: %w", err)
@@ -114,12 +115,7 @@ func promptProvider() (string, error) {
 
 // isKnownProvider reports whether name is a registered provider.
 func isKnownProvider(name string) bool {
-	for _, n := range adapter.List() {
-		if n == name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(adapter.List(), name)
 }
 
 func ensureProviderType(providerName string) (string, error) {
@@ -138,7 +134,7 @@ func ensureProviderType(providerName string) (string, error) {
 	providerType, err := runSelectPrompt("Select provider type:", options)
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return "", errCancelled
 		}
 		return "", fmt.Errorf("provider type select: %w", err)
@@ -162,7 +158,7 @@ func promptBaseURL(providerName, providerType string) (string, error) {
 	baseURL, err := runInputPrompt("Enter base URL for the provider:", "", false)
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return "", errCancelled
 		}
 		return "", fmt.Errorf("base URL input: %w", err)
@@ -179,7 +175,7 @@ func promptAPIKey(providerName string) (string, error) {
 	apiKey, err := runInputPrompt(fmt.Sprintf("Enter API key for %s:", providerName), "", true)
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return "", errCancelled
 		}
 		return "", fmt.Errorf("key input: %w", err)
@@ -195,7 +191,7 @@ func confirmVerification(verifyErr error) (bool, error) {
 	proceed, err := runConfirmPrompt(fmt.Sprintf("Verification failed: %s\nAdd anyway?", verifyErr))
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return false, errCancelled
 		}
 		return false, err
@@ -215,7 +211,7 @@ func promptModelEditCapable(modelID string) (bool, error) {
 	edit, err := runConfirmPrompt(fmt.Sprintf("Can %s edit images?", modelID))
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return false, errCancelled
 		}
 		return false, err

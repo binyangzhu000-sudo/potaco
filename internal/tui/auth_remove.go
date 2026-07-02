@@ -36,7 +36,7 @@ func RunAuthRemove(providerName string) error {
 		selected, err := runSelectPrompt("Select a provider to remove:", options)
 		if err != nil {
 			if isCancelled(err) {
-				fmt.Println("Cancelled.")
+				printCancelled()
 				return nil
 			}
 			return fmt.Errorf("provider select: %w", err)
@@ -47,13 +47,13 @@ func RunAuthRemove(providerName string) error {
 	confirmed, err := ConfirmAction(fmt.Sprintf("Remove provider '%s' and its credentials?", providerName))
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return nil
 		}
 		return fmt.Errorf("confirm: %w", err)
 	}
 	if !confirmed {
-		fmt.Println("Cancelled.")
+		printCancelled()
 		return nil
 	}
 

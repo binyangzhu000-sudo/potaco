@@ -3,6 +3,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 
 	"golang.org/x/term"
@@ -10,6 +11,10 @@ import (
 
 // nonInteractive is set by the CLI when --non-interactive is passed.
 var nonInteractive bool
+
+var printCancelled = func() {
+	fmt.Println(promptErrorStyle.Render(" Cancelled."))
+}
 
 // SetNonInteractive enables or disables non-interactive mode. When true,
 // IsInteractive returns false regardless of TTY status.

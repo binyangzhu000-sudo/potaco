@@ -82,7 +82,7 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 	selected, err := picker(providerName, models)
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return nil
 		}
 		return err

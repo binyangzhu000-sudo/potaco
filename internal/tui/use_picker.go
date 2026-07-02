@@ -63,7 +63,7 @@ func pickProvider(providers []auth.ProviderInfo) (string, error) {
 	providerName, err := runSelectPrompt("Select a provider:", options)
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return "", errCancelled
 		}
 		return "", fmt.Errorf("provider select: %w", err)
@@ -78,7 +78,7 @@ func pickModel(providers []auth.ProviderInfo, providerName string) (string, erro
 	changeModel, err := runConfirmPrompt("Change the model for this provider?")
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return "", errCancelled
 		}
 		return "", fmt.Errorf("confirm model change: %w", err)
@@ -92,7 +92,7 @@ func pickModel(providers []auth.ProviderInfo, providerName string) (string, erro
 	modelID, err = runInputPrompt("Enter model ID:", modelID, false)
 	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
+			printCancelled()
 			return "", errCancelled
 		}
 		return "", fmt.Errorf("model input: %w", err)
