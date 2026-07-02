@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 )
 
 func TestIsInteractiveReturnsFalseInTestEnv(t *testing.T) {
@@ -44,12 +44,12 @@ func TestIsCancelledRecognizesPromptCancel(t *testing.T) {
 func TestPromptInputMasksSecretAndPreservesValue(t *testing.T) {
 	m := &promptState{kind: promptKindInput, title: "Enter key", secret: true}
 
-	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("sk-test")})
+	m.Update(tea.KeyPressMsg(tea.Key{Text: "sk-test"}))
 
 	if m.value != "sk-test" {
 		t.Fatalf("value = %q, want sk-test", m.value)
 	}
-	view := m.View()
+	view := m.View().Content
 	if strings.Contains(view, "sk-test") {
 		t.Fatalf("secret view leaked value:\n%s", view)
 	}
@@ -68,13 +68,54 @@ func TestPromptSelectMovesAndSelectsValue(t *testing.T) {
 		},
 	}
 
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}))
 
 	if cmd == nil {
 		t.Fatal("enter should quit the prompt")
 	}
 	if m.selected != "fal" {
 		t.Fatalf("selected = %q, want fal", m.selected)
+	}
+}
+
+func TestPromptConfirmSpaceTogglesWithBubbleTeaV2Keystroke(t *testing.T) {
+	m := &promptState{kind: promptKindConfirm, title: "Confirm?"}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeySpace}))
+
+	if !m.confirm {
+		t.Fatal("space should toggle confirm to true")
+	}
+}
+
+func TestPromptConfirmChooseYesNoAndCtrlCCancels(t *testing.T) {
+	m := &promptState{kind: promptKindConfirm, title: "Confirm?"}
+
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Text: "y", Code: 'y'}))
+
+	if cmd == nil {
+		t.Fatal("y should quit prompt")
+	}
+	if !m.confirm {
+		t.Fatal("y should confirm")
+	}
+
+	m = &promptState{kind: promptKindConfirm, title: "Confirm?", confirm: true}
+	_, cmd = m.Update(tea.KeyPressMsg(tea.Key{Text: "n", Code: 'n'}))
+	if cmd == nil {
+		t.Fatal("n should quit prompt")
+	}
+	if m.confirm {
+		t.Fatal("n should reject")
+	}
+
+	m = &promptState{kind: promptKindInput, title: "Enter"}
+	_, cmd = m.Update(tea.KeyPressMsg(tea.Key{Code: 'c', Mod: tea.ModCtrl}))
+	if cmd == nil {
+		t.Fatal("ctrl+c should quit prompt")
+	}
+	if !m.cancel {
+		t.Fatal("ctrl+c should cancel")
 	}
 }

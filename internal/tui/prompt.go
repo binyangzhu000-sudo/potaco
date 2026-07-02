@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 var (
@@ -107,11 +107,12 @@ func (m *promptState) Init() tea.Cmd {
 }
 
 func (m *promptState) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	key, ok := msg.(tea.KeyMsg)
+	key, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return m, nil
 	}
-	if key.Type == tea.KeyEsc || key.Type == tea.KeyCtrlC {
+	k := key.Key()
+	if k.Code == tea.KeyEsc || k.Code == 'c' && k.Mod == tea.ModCtrl {
 		m.cancel = true
 		return m, tea.Quit
 	}
@@ -127,41 +128,41 @@ func (m *promptState) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 }
 
-func (m *promptState) updateSelect(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch key.Type {
-	case tea.KeyEnter:
+func (m *promptState) updateSelect(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch key.Keystroke() {
+	case "enter":
 		m.selected = m.options[m.cursor].Value
 		return m, tea.Quit
-	case tea.KeyDown, tea.KeyCtrlN, tea.KeyCtrlJ:
+	case "down", "ctrl+n", "ctrl+j":
 		m.cursor = (m.cursor + 1) % len(m.options)
-	case tea.KeyUp, tea.KeyCtrlP, tea.KeyCtrlK:
+	case "up", "ctrl+p", "ctrl+k":
 		m.cursor = (m.cursor - 1 + len(m.options)) % len(m.options)
 	}
 	return m, nil
 }
 
-func (m *promptState) updateInput(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch key.Type {
-	case tea.KeyEnter:
+func (m *promptState) updateInput(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch key.Keystroke() {
+	case "enter":
 		m.done = true
 		return m, tea.Quit
-	case tea.KeyBackspace:
+	case "backspace":
 		m.value = trimLastRune(m.value)
-	case tea.KeyRunes, tea.KeySpace:
-		m.value += key.String()
+	default:
+		m.value += key.Key().Text
 	}
 	return m, nil
 }
 
-func (m *promptState) updateConfirm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch key.Type {
-	case tea.KeyEnter:
+func (m *promptState) updateConfirm(key tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch key.Keystroke() {
+	case "enter":
 		m.done = true
 		return m, tea.Quit
-	case tea.KeyLeft, tea.KeyRight, tea.KeyTab, tea.KeyUp, tea.KeyDown, tea.KeySpace:
+	case "left", "right", "tab", "up", "down", "space":
 		m.confirm = !m.confirm
-	case tea.KeyRunes:
-		switch strings.ToLower(key.String()) {
+	default:
+		switch strings.ToLower(key.Key().Text) {
 		case "y":
 			m.confirm = true
 			m.done = true
@@ -183,7 +184,7 @@ func trimLastRune(s string) string {
 	return s[:len(s)-size]
 }
 
-func (m *promptState) View() string {
+func (m *promptState) View() tea.View {
 	var b strings.Builder
 	b.WriteString(promptTitleStyle.Render(m.title))
 	b.WriteString("\n\n")
@@ -198,7 +199,7 @@ func (m *promptState) View() string {
 	b.WriteString("\n")
 	b.WriteString(promptMutedStyle.Render(m.help()))
 	b.WriteString("\n")
-	return b.String()
+	return tea.NewView(b.String())
 }
 
 func (m *promptState) viewSelect(b *strings.Builder) {

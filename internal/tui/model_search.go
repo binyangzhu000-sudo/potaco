@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/ncxton/potaco/internal/adapter"
 )
@@ -68,30 +68,32 @@ func (m *searchModel) clampCursor() {
 // Update implements tea.Model.
 func (m *searchModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.Type {
-		case tea.KeyEsc, tea.KeyCtrlC:
+	case tea.KeyPressMsg:
+		switch msg.Keystroke() {
+		case "esc", "ctrl+c":
 			m.quitted = true
 			return m, tea.Quit
-		case tea.KeyEnter:
+		case "enter":
 			if len(m.filtered) > 0 {
 				m.selected = m.filtered[m.cursor].ID
 			}
 			return m, tea.Quit
-		case tea.KeyDown, tea.KeyCtrlJ, tea.KeyCtrlN:
+		case "down", "ctrl+j", "ctrl+n":
 			if len(m.filtered) > 0 {
 				m.cursor = (m.cursor + 1) % len(m.filtered)
 			}
-		case tea.KeyUp, tea.KeyCtrlK, tea.KeyCtrlP:
+		case "up", "ctrl+k", "ctrl+p":
 			if len(m.filtered) > 0 {
 				m.cursor = (m.cursor - 1 + len(m.filtered)) % len(m.filtered)
 			}
-		case tea.KeyBackspace:
+		case "backspace":
 			m.query = trimLastRune(m.query)
 			m.applyFilter()
-		case tea.KeyRunes, tea.KeySpace:
-			m.query += msg.String()
-			m.applyFilter()
+		default:
+			if msg.Key().Text != "" {
+				m.query += msg.Key().Text
+				m.applyFilter()
+			}
 		}
 		return m, nil
 	default:
@@ -100,7 +102,7 @@ func (m *searchModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // View implements tea.Model.
-func (m *searchModel) View() string {
+func (m *searchModel) View() tea.View {
 	var b strings.Builder
 
 	b.WriteString(promptTitleStyle.Render("Select a model for " + m.providerName))
@@ -140,5 +142,5 @@ func (m *searchModel) View() string {
 	b.WriteString(promptMutedStyle.Render("  \u2191\u2193 navigate  enter select  esc cancel"))
 	b.WriteString("\n")
 
-	return b.String()
+	return tea.NewView(b.String())
 }

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/ncxton/potaco/internal/adapter"
 )
@@ -15,7 +15,7 @@ func TestSearchModelViewIncludesStyledTitleAndBadgeText(t *testing.T) {
 	}
 	m := newSearchModel("openai", models)
 
-	view := m.View()
+	view := m.View().Content
 	if !strings.Contains(view, "Select a model for openai") {
 		t.Fatalf("view missing title:\n%s", view)
 	}
@@ -150,7 +150,7 @@ func TestSearchEscQuits(t *testing.T) {
 	}
 	m := newSearchModel("openai", models)
 
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEsc}))
 
 	if !m.quitted {
 		t.Error("expected quitted=true after Esc")
@@ -167,7 +167,7 @@ func TestSearchEnterSelects(t *testing.T) {
 	}
 	m := newSearchModel("openai", models)
 
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}))
 
 	if cmd == nil {
 		t.Error("expected non-nil cmd (tea.Quit)")
@@ -187,17 +187,54 @@ func TestSearchArrowDownMovesCursor(t *testing.T) {
 		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
 	}
 	m := newSearchModel("openai", models)
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if m.cursor != 1 {
 		t.Errorf("expected cursor at 1, got %d", m.cursor)
 	}
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if m.cursor != 2 {
 		t.Errorf("expected cursor at 2, got %d", m.cursor)
 	}
 	// Wrap at bottom
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if m.cursor != 0 {
 		t.Errorf("expected cursor to wrap to 0, got %d", m.cursor)
+	}
+}
+
+func TestSearchKeyboardFilteringAndNavigationWithBubbleTeaV2(t *testing.T) {
+	models := []adapter.Model{
+		{ID: "gpt-image-2", DisplayName: "GPT Image 2"},
+		{ID: "flux-pro", DisplayName: "Flux Pro"},
+		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
+	}
+	m := newSearchModel("openai", models)
+
+	m.Update(tea.KeyPressMsg(tea.Key{Text: "flux", Code: tea.KeyExtended}))
+	if m.query != "flux" {
+		t.Fatalf("query = %q, want flux", m.query)
+	}
+	if len(m.filtered) != 2 {
+		t.Fatalf("filtered length = %d, want 2", len(m.filtered))
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: 'n', Mod: tea.ModCtrl}))
+	if m.cursor != 1 {
+		t.Fatalf("ctrl+n cursor = %d, want 1", m.cursor)
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: 'j', Mod: tea.ModCtrl}))
+	if m.cursor != 0 {
+		t.Fatalf("ctrl+j should wrap cursor to 0, got %d", m.cursor)
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyUp}))
+	if m.cursor != 1 {
+		t.Fatalf("up should wrap cursor to 1, got %d", m.cursor)
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyBackspace}))
+	if m.query != "flu" {
+		t.Fatalf("backspace query = %q, want flu", m.query)
 	}
 }
