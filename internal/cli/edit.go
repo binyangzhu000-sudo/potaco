@@ -6,6 +6,7 @@ import (
 	"time"
 
 	img "github.com/ncxton/potaco/internal/image"
+	"github.com/ncxton/potaco/internal/stats"
 	"github.com/spf13/cobra"
 )
 
@@ -52,7 +53,18 @@ func init() {
 	rootCmd.AddCommand(editCmd)
 }
 
-func runEdit(cmd *cobra.Command, args []string) error {
+func runEdit(cmd *cobra.Command, args []string) (err error) {
+	start := time.Now()
+	event := stats.Event{Command: cmd.CommandPath(), Operation: "edit"}
+	defer func() {
+		event.DurationMS = time.Since(start).Milliseconds()
+		event.Success = err == nil
+		if err != nil {
+			event.Error = err.Error()
+		}
+		recordStatsEvent(event)
+	}()
+
 	prompt := flagString(cmd, "prompt")
 	if prompt == "" {
 		return configUserErr("A prompt is required.", "Use 'potaco edit --prompt \"your description\"'.", fmt.Errorf("prompt cannot be empty"))
@@ -83,6 +95,9 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	model := resolved.Model
+	event.Provider = resolved.ProviderName
+	event.Model = model
+	event.DryRun = flagBool(cmd, "dry-run")
 	params := editParametersFromFlags(cmd, resolved.Parameters)
 
 	if !resolved.Adapter.SupportsEdit() {
@@ -136,14 +151,14 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		extendedSize = fmt.Sprintf("%dx%d", bounds.Dx(), bounds.Dy())
 	}
 
-	start := time.Now()
+	requestStart := time.Now()
 	result, err := editWithFallback(cmd, resolved, editInput{
 		prompt:       prompt,
 		imagePath:    editImagePath,
 		maskPath:     maskPath,
 		extendedSize: extendedSize,
 	})
-	elapsed := time.Since(start)
+	elapsed := time.Since(requestStart)
 	if err != nil {
 		return apiUserErr(
 			"Image editing failed.",
@@ -154,6 +169,9 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	resp := result.response
 	model = result.provider.Model
 	req := result.request
+	event.Provider = result.provider.ProviderName
+	event.Model = model
+	event.Outputs = len(resp.Data)
 
 	if err := processAndOutput(cmd, outputContext{
 		resp:  resp,

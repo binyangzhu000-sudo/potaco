@@ -24,6 +24,7 @@ Potaco is a Go CLI for image generation and editing via multiple AI image provid
 - **Generate** images from text prompts with size, quality, seed, and guidance control
 - **Edit** existing images with inpainting (mask-based) and outpainting (canvas extension)
 - **Status** and **models** commands to inspect current state and available models
+- **Stats** dashboard for local command analytics and estimated spend
 - **Interactive TUI** with hand-crafted prompts for auth, model selection, and provider switching
 - **Retry** with exponential backoff on rate-limit and server errors
 - **JSON output** for scripting and piping
@@ -208,6 +209,19 @@ Display the active provider, model, config and credential paths, and connected p
 potaco status                                  # text output
 potaco status --json                            # JSON output
 ```
+
+### `potaco stats` -- Command analytics
+
+Show a local analytics dashboard for command count, duration, errors, providers, recent runs, and estimated cost. Interactive terminals get a btop-style dashboard; non-interactive shells get a plain text report.
+
+```sh
+potaco stats                         # interactive dashboard
+potaco stats --non-interactive        # plain text fallback
+potaco --json stats --non-interactive # JSON summary
+potaco stats --clear                  # clear local stats history
+```
+
+Dashboard keys: `tab` switches focused panel, `r` refreshes, `c` clears local stats, and `q` or `ctrl+c` closes. Cost is estimated from OpenRouter model pricing when available.
 
 ### `potaco models` -- Pick or list available models
 

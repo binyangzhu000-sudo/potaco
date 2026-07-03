@@ -128,7 +128,7 @@ func shouldSkipAutoUpdate(cmd *cobra.Command) bool {
 	}
 	for c := cmd; c != nil; c = c.Parent() {
 		switch c.Name() {
-		case "update", "version", "uninstall", "help", "completion":
+		case "update", "version", "uninstall", "stats", "help", "completion":
 			return true
 		}
 	}
@@ -200,6 +200,7 @@ func init() {
 	rootCmd.PersistentFlags().Bool("non-interactive", false, "force non-interactive mode (skip TUI)")
 
 	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		startTelemetry(cmd)
 		ni, err := cmd.Flags().GetBool("non-interactive")
 		if err != nil {
 			return fmt.Errorf("read non-interactive flag: %w", err)
@@ -211,6 +212,9 @@ func init() {
 			}
 		}
 		return runAutoUpdateCheck(cmd)
+	}
+	rootCmd.PersistentPostRun = func(cmd *cobra.Command, args []string) {
+		recordSuccessfulCommand(cmd)
 	}
 }
 

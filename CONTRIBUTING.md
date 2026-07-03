@@ -56,6 +56,7 @@ Provider credentials are managed via `auth add`:
 ./potaco models                             # Pick a model interactively, including Custom
 ./potaco models list                        # List available models by display name
 ./potaco status                             # Show current provider/model status
+./potaco stats --non-interactive             # Show local command analytics
 ./potaco config set model gpt-image-2       # Set active provider model
 ./potaco config set model.edit true         # Mark active provider model edit capable
 ./potaco config set model.parameters.size 1536x1024  # Set active model size

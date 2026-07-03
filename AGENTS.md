@@ -78,6 +78,7 @@ Provider credentials are managed via `auth add`:
 ./potaco use openai                         # Switch active provider
 ./potaco models                             # Discover available models (interactive, includes Custom)
 ./potaco status                             # Show current provider/model status
+./potaco stats --non-interactive             # Show local command analytics
 ```
 
 ## Coding Style & Naming Conventions

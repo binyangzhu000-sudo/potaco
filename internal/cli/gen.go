@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ncxton/potaco/internal/adapter"
+	"github.com/ncxton/potaco/internal/stats"
 	"github.com/spf13/cobra"
 )
 
@@ -43,7 +44,18 @@ func init() {
 	rootCmd.AddCommand(genCmd)
 }
 
-func runGen(cmd *cobra.Command, args []string) error {
+func runGen(cmd *cobra.Command, args []string) (err error) {
+	start := time.Now()
+	event := stats.Event{Command: cmd.CommandPath(), Operation: "generate"}
+	defer func() {
+		event.DurationMS = time.Since(start).Milliseconds()
+		event.Success = err == nil
+		if err != nil {
+			event.Error = err.Error()
+		}
+		recordStatsEvent(event)
+	}()
+
 	prompt := flagString(cmd, "prompt")
 	if prompt == "" {
 		return configUserErr("A prompt is required.", "Use 'potaco gen --prompt \"your description\"'.", fmt.Errorf("prompt cannot be empty"))
@@ -61,6 +73,9 @@ func runGen(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	model := resolved.Model
+	event.Provider = resolved.ProviderName
+	event.Model = model
+	event.DryRun = flagBool(cmd, "dry-run")
 	params := generationParametersFromFlags(cmd, resolved.Parameters)
 
 	req := adapter.GenerateRequest{
@@ -102,9 +117,9 @@ func runGen(cmd *cobra.Command, args []string) error {
 		return printDryRun(cmd, "POST", dryRunURL, "application/json", authHeader, req)
 	}
 
-	start := time.Now()
+	requestStart := time.Now()
 	result, err := generateWithFallback(cmd, resolved, prompt)
-	elapsed := time.Since(start)
+	elapsed := time.Since(requestStart)
 	if err != nil {
 		return apiUserErr(
 			"Image generation failed.",
@@ -115,6 +130,9 @@ func runGen(cmd *cobra.Command, args []string) error {
 	resp := result.response
 	model = result.provider.Model
 	req = result.request
+	event.Provider = result.provider.ProviderName
+	event.Model = model
+	event.Outputs = len(resp.Data)
 
 	if err := processAndOutput(cmd, outputContext{
 		resp:  resp,
