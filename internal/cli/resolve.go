@@ -24,6 +24,7 @@ type resolvedConfig struct {
 	BaseURL      string
 	ModelCanEdit bool
 	Parameters   config.ModelParameters
+	Fallbacks    []*resolvedConfig
 }
 
 // resolveAdapterForCommand resolves the active provider, credential, and
@@ -96,14 +97,16 @@ func resolveAdapterForCommand(cmd *cobra.Command) (*resolvedConfig, error) {
 		)
 	}
 
-	return &resolvedConfig{
+	resolved := &resolvedConfig{
 		Adapter:      ad,
 		ProviderName: providerName,
 		Model:        model,
 		BaseURL:      baseURL,
 		ModelCanEdit: modelEditCapable(cfg, providerName, model),
 		Parameters:   modelParameters(cfg, providerName, model),
-	}, nil
+	}
+	resolved.Fallbacks = resolveFallbackProviders(cmd, mgr, cfg, resolved)
+	return resolved, nil
 }
 
 func resolveProvider(cmd *cobra.Command, mgr *auth.AuthManager) (string, error) {

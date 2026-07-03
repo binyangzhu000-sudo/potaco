@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/ncxton/potaco/internal/auth"
 )
@@ -43,7 +44,7 @@ func RunUsePicker() error {
 		return fmt.Errorf("set active provider: %w", err)
 	}
 
-	printSuccess("Switched to provider '%s'.", providerName)
+	printSuccess("Switched to provider '%s'.", displayProviderName(providerName))
 	return nil
 }
 
@@ -52,7 +53,7 @@ func RunUsePicker() error {
 func pickProvider(providers []auth.ProviderInfo) (string, error) {
 	options := make([]promptOption, 0, len(providers))
 	for _, p := range providers {
-		label := p.Name
+		label := displayProviderName(p.Name)
 		if p.IsActive {
 			label += " (active)"
 		}
@@ -109,4 +110,11 @@ func currentModel(providers []auth.ProviderInfo, providerName string) string {
 		}
 	}
 	return ""
+}
+
+func displayProviderName(name string) string {
+	if strings.EqualFold(name, "fal") {
+		return "Fal"
+	}
+	return name
 }

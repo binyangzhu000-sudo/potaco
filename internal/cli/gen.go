@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -103,11 +102,8 @@ func runGen(cmd *cobra.Command, args []string) error {
 		return printDryRun(cmd, "POST", dryRunURL, "application/json", authHeader, req)
 	}
 
-	sp := startSpinner(cmd, "Generating image...")
 	start := time.Now()
-	ctx := context.Background()
-	resp, err := resolved.Adapter.Generate(ctx, req)
-	sp.stop()
+	result, err := generateWithFallback(cmd, resolved, prompt)
 	elapsed := time.Since(start)
 	if err != nil {
 		return apiUserErr(
@@ -116,6 +112,9 @@ func runGen(cmd *cobra.Command, args []string) error {
 			fmt.Errorf("generate: %w", err),
 		)
 	}
+	resp := result.response
+	model = result.provider.Model
+	req = result.request
 
 	if err := processAndOutput(cmd, outputContext{
 		resp:  resp,

@@ -10,9 +10,8 @@ models` or `potaco config set model <model>`. Generation is assumed available fo
 the selected model. Edit capability is user-configured per model with
 `potaco config set model.edit true` or
 `potaco config set providers.<name>.models.<model>.edit true`; do not infer it
-from provider discovery. Generation/edit parameters are user-configured per
-model with `potaco config set model.parameters.<name> <value>` or
-`potaco config set providers.<name>.models.<model>.parameters.<name> <value>`.
+from provider discovery. Generation/edit parameters are user-configured per model with `potaco config set model.parameters.<name> <value>` or `potaco config set providers.<name>.models.<model>.parameters.<name> <value>`.
+Generation/edit may fall back across configured providers with the same or similar model ID only when provider/API key/base URL are not explicitly overridden by flags or environment.
 The `custom` provider has no preset and requires a user-supplied base URL.
 
 Layered monolith dependency graph:

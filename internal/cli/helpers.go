@@ -36,6 +36,13 @@ func getProviderPreset(name string) (providerPreset, bool) {
 	return p, ok
 }
 
+func displayProviderName(name string) string {
+	if name == "fal" {
+		return "Fal"
+	}
+	return name
+}
+
 func flagString(cmd *cobra.Command, name string) string {
 	v, _ := cmd.Flags().GetString(name)
 	return v

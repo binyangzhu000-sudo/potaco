@@ -1,12 +1,10 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
 
-	"github.com/ncxton/potaco/internal/adapter"
 	img "github.com/ncxton/potaco/internal/image"
 	"github.com/spf13/cobra"
 )
@@ -102,12 +100,12 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		)
 	}
 
-	warnUnsupportedEditParameters(cmd, params)
 	dryRun := flagBool(cmd, "dry-run")
 	editImagePath := imagePath
 	maskPath := ""
 
 	if dryRun {
+		warnUnsupportedEditParameters(cmd, params)
 		authHeader := resolved.Adapter.AuthHeader("[REDACTED]")
 		return printEditDryRun(cmd, resolved.BaseURL, resolved.Adapter.Name(), authHeader, prompt, model, imagePath, params, cmd.Flags())
 	}
@@ -123,7 +121,7 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	// the source image. Use the actual canvas size so the API produces an
 	// output matching the extended area, rather than the --size default
 	// which would crop or resize away the new pixels.
-	size := params.Size
+	extendedSize := ""
 	extendFlag, _ := cmd.Flags().GetString("extend")
 	if extendFlag != "" {
 		canvas, _, err := img.ReadImage(editImagePath)
@@ -135,24 +133,16 @@ func runEdit(cmd *cobra.Command, args []string) error {
 			)
 		}
 		bounds := canvas.Bounds()
-		size = fmt.Sprintf("%dx%d", bounds.Dx(), bounds.Dy())
+		extendedSize = fmt.Sprintf("%dx%d", bounds.Dx(), bounds.Dy())
 	}
 
-	req := adapter.EditRequest{
-		Prompt:         prompt,
-		Model:          model,
-		N:              params.N,
-		Size:           size,
-		ResponseFormat: params.ResponseFormat,
-		ImagePath:      editImagePath,
-		MaskPath:       maskPath,
-	}
-
-	sp := startSpinner(cmd, "Editing image...")
 	start := time.Now()
-	ctx := context.Background()
-	resp, err := resolved.Adapter.Edit(ctx, req)
-	sp.stop()
+	result, err := editWithFallback(cmd, resolved, editInput{
+		prompt:       prompt,
+		imagePath:    editImagePath,
+		maskPath:     maskPath,
+		extendedSize: extendedSize,
+	})
 	elapsed := time.Since(start)
 	if err != nil {
 		return apiUserErr(
@@ -161,6 +151,9 @@ func runEdit(cmd *cobra.Command, args []string) error {
 			fmt.Errorf("edit: %w", err),
 		)
 	}
+	resp := result.response
+	model = result.provider.Model
+	req := result.request
 
 	if err := processAndOutput(cmd, outputContext{
 		resp:  resp,

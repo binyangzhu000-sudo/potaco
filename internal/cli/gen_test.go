@@ -559,6 +559,164 @@ func TestGenCommandAdapterEndToEnd(t *testing.T) {
 	}
 }
 
+func TestGenFallsBackToSimilarModelProviderOnTransientError(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetAuthAddFlags(t)
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+	tmpHome := t.TempDir()
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("POTACO_API_KEY", "")
+	t.Setenv("POTACO_BASE_URL", "")
+	t.Setenv("POTACO_PROVIDER", "")
+	t.Setenv("POTACO_MODEL", "")
+
+	openaiCalls := 0
+	openaiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		openaiCalls++
+		http.Error(w, `{"error":{"message":"rate limited"}}`, http.StatusTooManyRequests)
+	}))
+	defer openaiServer.Close()
+
+	tile := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	var tileBuf bytes.Buffer
+	if err := png.Encode(&tileBuf, tile); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+
+	replicateCalls := 0
+	replicateServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/models/owner/gpt-image-2/predictions":
+			replicateCalls++
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]any{
+				"output": "http://" + r.Host + "/result.png",
+			}); err != nil {
+				t.Fatalf("write prediction: %v", err)
+			}
+		case "/result.png":
+			w.Header().Set("Content-Type", "image/png")
+			if _, err := w.Write(tileBuf.Bytes()); err != nil {
+				t.Fatalf("write image: %v", err)
+			}
+		default:
+			t.Fatalf("unexpected replicate path %q", r.URL.Path)
+		}
+	}))
+	defer replicateServer.Close()
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("auth.New: %v", err)
+	}
+	if err := mgr.AddProvider("openai", "openai", "sk-openai"); err != nil {
+		t.Fatalf("add openai: %v", err)
+	}
+	if err := mgr.SetBaseURL("openai", openaiServer.URL); err != nil {
+		t.Fatalf("set openai base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("set openai model: %v", err)
+	}
+	if err := mgr.AddProvider("replicate", "replicate", "r8-replicate"); err != nil {
+		t.Fatalf("add replicate: %v", err)
+	}
+	if err := mgr.SetBaseURL("replicate", replicateServer.URL+"/v1"); err != nil {
+		t.Fatalf("set replicate base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("replicate", "owner/gpt-image-2"); err != nil {
+		t.Fatalf("set replicate model: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("restore active provider: %v", err)
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "fallback", "--retries", "-1"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("gen fallback: %v\n%s", err, buf.String())
+	}
+
+	if openaiCalls != 1 {
+		t.Fatalf("openai calls = %d, want 1", openaiCalls)
+	}
+	if replicateCalls != 1 {
+		t.Fatalf("replicate calls = %d, want 1", replicateCalls)
+	}
+	if !strings.Contains(buf.String(), "replicate") {
+		t.Fatalf("output should mention fallback provider, got:\n%s", buf.String())
+	}
+	if !strings.Contains(buf.String(), "result.png") {
+		t.Fatalf("output should include fallback result URL, got:\n%s", buf.String())
+	}
+}
+
+func TestGenExplicitProviderDisablesFallback(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetAuthAddFlags(t)
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+	tmpHome := t.TempDir()
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("POTACO_API_KEY", "")
+	t.Setenv("POTACO_BASE_URL", "")
+	t.Setenv("POTACO_PROVIDER", "")
+	t.Setenv("POTACO_MODEL", "")
+
+	openaiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"error":{"message":"rate limited"}}`, http.StatusTooManyRequests)
+	}))
+	defer openaiServer.Close()
+
+	replicateCalls := 0
+	replicateServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		replicateCalls++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer replicateServer.Close()
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("auth.New: %v", err)
+	}
+	if err := mgr.AddProvider("openai", "openai", "sk-openai"); err != nil {
+		t.Fatalf("add openai: %v", err)
+	}
+	if err := mgr.SetBaseURL("openai", openaiServer.URL); err != nil {
+		t.Fatalf("set openai base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("set openai model: %v", err)
+	}
+	if err := mgr.AddProvider("replicate", "replicate", "r8-replicate"); err != nil {
+		t.Fatalf("add replicate: %v", err)
+	}
+	if err := mgr.SetBaseURL("replicate", replicateServer.URL+"/v1"); err != nil {
+		t.Fatalf("set replicate base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("replicate", "owner/gpt-image-2"); err != nil {
+		t.Fatalf("set replicate model: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("restore active provider: %v", err)
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "fallback", "--provider", "openai", "--retries", "-1"})
+	err = rootCmd.Execute()
+	if err == nil {
+		t.Fatal("gen should fail without fallback when --provider is explicit")
+	}
+	if replicateCalls != 0 {
+		t.Fatalf("replicate calls = %d, want 0", replicateCalls)
+	}
+}
+
 func TestGenUsesConfigBaseURL(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)

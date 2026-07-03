@@ -125,7 +125,7 @@ func ensureProviderType(providerName string) (string, error) {
 	}
 	options := []promptOption{
 		{Label: "OpenAI", Value: "openai"},
-		{Label: "fal", Value: "fal"},
+		{Label: "Fal", Value: "fal"},
 		{Label: "Replicate", Value: "replicate"},
 	}
 	providerType, err := runSelectPrompt("Select provider type:", options)

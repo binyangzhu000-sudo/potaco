@@ -33,8 +33,11 @@ func TestAuthListCommand(t *testing.T) {
 	if !strings.Contains(output, "openai") {
 		t.Errorf("list should include openai, got: %q", output)
 	}
-	if !strings.Contains(output, "fal") {
-		t.Errorf("list should include fal, got: %q", output)
+	if !strings.Contains(output, "Fal") {
+		t.Errorf("list should display Fal, got: %q", output)
+	}
+	if strings.Contains(output, "  fal\t") {
+		t.Errorf("list should not display lowercase fal row, got: %q", output)
 	}
 }
 

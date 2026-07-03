@@ -151,7 +151,7 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	fmt.Fprintf(cmd.OutOrStdout(), "%s Provider '%s' added successfully. Use 'potaco use %s' to switch to it.\n", iconSuccess, providerName, providerName)
+	fmt.Fprintf(cmd.OutOrStdout(), "%s Provider '%s' added successfully. Use 'potaco use %s' to switch to it.\n", iconSuccess, displayProviderName(providerName), providerName)
 	return nil
 }
 
@@ -188,7 +188,7 @@ func runAuthRemove(cmd *cobra.Command, args []string) error {
 		if err := mgr.Remove(providerName); err != nil {
 			return configError(fmt.Errorf("remove provider: %w", err))
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Provider '%s' removed.\n", providerName)
+		fmt.Fprintf(cmd.OutOrStdout(), "Provider '%s' removed.\n", displayProviderName(providerName))
 		return nil
 	}
 
@@ -245,9 +245,9 @@ func runAuthList(cmd *cobra.Command, args []string) error {
 		fmt.Fprintln(out, titleStyle.Render("Connected providers:"))
 		fmt.Fprintln(out)
 		for _, p := range providers {
-			name := p.Name
+			name := displayProviderName(p.Name)
 			if p.IsActive {
-				name = activeStyle.Render(p.Name + " (active)")
+				name = activeStyle.Render(name + " (active)")
 			}
 			keyStatus := keyOkStyle.Render("configured")
 			if !p.HasKey {
@@ -272,7 +272,7 @@ func runAuthList(cmd *cobra.Command, args []string) error {
 		if p.HasKey {
 			keyStatus = "configured"
 		}
-		fmt.Fprintf(out, "  %s\t%s\tkey: %s%s\n", p.Name, p.Model, keyStatus, active)
+		fmt.Fprintf(out, "  %s\t%s\tkey: %s%s\n", displayProviderName(p.Name), p.Model, keyStatus, active)
 		if p.BaseURL != "" {
 			fmt.Fprintf(out, "    base_url: %s\n", p.BaseURL)
 		}

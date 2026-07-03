@@ -55,11 +55,11 @@ func runStatus(cmd *cobra.Command, args []string) error {
 		fmt.Fprintln(out, "No active provider configured.")
 		fmt.Fprintln(out, "Use 'potaco auth add <provider>' to connect one.")
 	} else if tui.IsTTY() {
-		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Active provider:"), statusActiveStyle.Render(provider))
+		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Active provider:"), statusActiveStyle.Render(displayProviderName(provider)))
 		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Active model:"), model)
 		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Base URL:"), formatStatusBaseURL(activeBaseURL))
 	} else {
-		fmt.Fprintf(out, "Active provider: %s\n", provider)
+		fmt.Fprintf(out, "Active provider: %s\n", displayProviderName(provider))
 		fmt.Fprintf(out, "Active model:    %s\n", model)
 		fmt.Fprintf(out, "Base URL:        %s\n", formatStatusBaseURL(activeBaseURL))
 	}
@@ -88,7 +88,7 @@ func runStatus(cmd *cobra.Command, args []string) error {
 			if p.AddedAt != "" {
 				added = "  added: " + p.AddedAt
 			}
-			fmt.Fprintf(out, "  %s\t%s\tbase_url: %s\tkey: %s%s%s\n", p.Name, p.Model, baseURL, keyStatus, active, added)
+			fmt.Fprintf(out, "  %s\t%s\tbase_url: %s\tkey: %s%s%s\n", displayProviderName(p.Name), p.Model, baseURL, keyStatus, active, added)
 		}
 	}
 

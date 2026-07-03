@@ -125,6 +125,8 @@ potaco gen --prompt "test" --dry-run
 potaco gen --prompt "test" --provider fal --api-key <key> --dry-run
 ```
 
+When no provider, API key, or base URL override is supplied, generation can fall back to another configured provider with the same or similar model ID after a transient provider failure such as a rate limit, timeout, or server error. Fallback providers are tried after the active provider in A-Z order.
+
 ### `potaco edit` -- Edit existing images
 
 Edit an existing image with inpainting (mask-based editing) or outpainting (canvas extension).
@@ -166,6 +168,8 @@ potaco edit --prompt "extend the landscape" --image photo.png --extend right=256
 potaco config set model.edit true
 potaco config set providers.openai.models.gpt-image-2.edit true
 ```
+
+Edit requests use the same transient fallback behavior as generation, but only to configured providers whose matching model is marked edit capable.
 
 ### `potaco auth` -- Manage provider credentials
 
@@ -243,12 +247,7 @@ potaco config set auto_update false                         # disable automatic 
 potaco config show                                           # print raw config.yaml
 ```
 
-Generation and edit parameters are stored per model under
-`providers.<name>.models.<model>.parameters`. Command flags such as `--size`,
-`--quality`, and `--response-format` still work and override the model
-configuration for that run. `potaco edit` warns when generation-only parameters
-such as `quality`, `seed`, `guidance_scale`, or `negative_prompt` are configured
-but not applied to edit requests.
+Generation and edit parameters are stored per model under `providers.<name>.models.<model>.parameters`. Command flags such as `--size`, `--quality`, and `--response-format` still work and override the model configuration for that run. `potaco edit` warns when generation-only parameters such as `quality`, `seed`, `guidance_scale`, or `negative_prompt` are configured but not applied to edit requests.
 
 ### `potaco version` -- Print version
 
