@@ -130,7 +130,7 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 			return configError(fmt.Errorf("create adapter: %w", err))
 		}
 		if err := ad.Verify(context.Background()); err != nil {
-			return apiError(fmt.Errorf("verification failed: %w\nUse --force to add anyway", err))
+			return apiUserErr("Verification failed.", "Use --force to add anyway.", fmt.Errorf("verification failed: %w", err))
 		}
 	}
 
@@ -253,9 +253,9 @@ func runAuthList(cmd *cobra.Command, args []string) error {
 			if !p.HasKey {
 				keyStatus = keyMissingStyle.Render("missing")
 			}
-			fmt.Fprintf(out, "  %s  %s  key: %s\n", name, p.Model, keyStatus)
+			fmt.Fprintf(out, "  %s  %s  key: %s\n", name, safeTerminalText(p.Model), keyStatus)
 			if p.BaseURL != "" {
-				fmt.Fprintf(out, "    base_url: %s\n", p.BaseURL)
+				fmt.Fprintf(out, "    base_url: %s\n", safeTerminalText(p.BaseURL))
 			}
 		}
 		return nil
@@ -272,9 +272,9 @@ func runAuthList(cmd *cobra.Command, args []string) error {
 		if p.HasKey {
 			keyStatus = "configured"
 		}
-		fmt.Fprintf(out, "  %s\t%s\tkey: %s%s\n", displayProviderName(p.Name), p.Model, keyStatus, active)
+		fmt.Fprintf(out, "  %s\t%s\tkey: %s%s\n", displayProviderName(p.Name), safeTerminalText(p.Model), keyStatus, active)
 		if p.BaseURL != "" {
-			fmt.Fprintf(out, "    base_url: %s\n", p.BaseURL)
+			fmt.Fprintf(out, "    base_url: %s\n", safeTerminalText(p.BaseURL))
 		}
 	}
 	return nil

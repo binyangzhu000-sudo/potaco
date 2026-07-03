@@ -202,7 +202,7 @@ func printModelsText(out io.Writer, models []adapter.Model) error {
 	}
 	fmt.Fprintf(out, "%-40s %s\n", "DISPLAY NAME", "MODEL ID")
 	for _, m := range models {
-		fmt.Fprintf(out, "%-40s %s\n", displayNameOrID(m), m.ID)
+		fmt.Fprintf(out, "%-40s %s\n", safeTerminalText(displayNameOrID(m)), safeTerminalText(m.ID))
 	}
 	return nil
 }

@@ -124,6 +124,7 @@ func renderSuccessf(w io.Writer, format string, args ...any) {
 }
 
 func renderStatusLine(w io.Writer, style lipgloss.Style, icon, message string) {
+	message = safeTerminalText(message)
 	if isWriterTTY(w) {
 		renderColoredStatusLine(w, style, icon, message)
 		return
@@ -132,7 +133,7 @@ func renderStatusLine(w io.Writer, style lipgloss.Style, icon, message string) {
 }
 
 func renderColoredStatusLine(w io.Writer, style lipgloss.Style, icon, message string) {
-	fmt.Fprintln(w, style.Render(icon+" "+message))
+	fmt.Fprintln(w, style.Render(icon+" "+safeTerminalText(message)))
 }
 
 func isWriterTTY(w io.Writer) bool {

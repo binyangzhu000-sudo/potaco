@@ -123,6 +123,16 @@ func TestRenderColoredStatusLinesUseTypeColors(t *testing.T) {
 	}
 }
 
+func TestRenderStatusLineStripsTerminalControls(t *testing.T) {
+	var buf bytes.Buffer
+	renderColoredStatusLine(&buf, errStyle, iconError, "bad\x1b[0m\n\x1b]0;title\aok")
+
+	want := "\x1b[38;5;203m bad ok\x1b[m\n"
+	if buf.String() != want {
+		t.Fatalf("colored status = %q, want %q", buf.String(), want)
+	}
+}
+
 func TestValidateOutputPathEmpty(t *testing.T) {
 	ue := validateOutputPath("")
 	if ue != nil {

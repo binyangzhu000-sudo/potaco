@@ -46,6 +46,34 @@ func TestStatsNonInteractiveShowsSummary(t *testing.T) {
 	}
 }
 
+func TestStatsTextSanitizesTerminalControls(t *testing.T) {
+	var buf bytes.Buffer
+	summary := stats.Summary{
+		Total: 1,
+		ByCommand: []stats.Bucket{
+			{Name: "potaco\x1b[0m gen", Count: 1},
+		},
+		ByProvider: []stats.Bucket{
+			{Name: "evil\x1b]0;title\aprovider", Count: 1},
+		},
+		Recent: []stats.Event{
+			{Command: "potaco\nedit", Provider: "evil\x1b[31mprovider", Model: "model\rname", Success: true},
+		},
+	}
+
+	printStatsText(&buf, summary, "pricing")
+
+	output := buf.String()
+	if strings.ContainsAny(output, "\x1b\a\r") {
+		t.Fatalf("stats output contains terminal controls: %q", output)
+	}
+	for _, want := range []string{"potaco gen", "evilprovider", "potaco edit", "model name"} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("stats output missing sanitized text %q:\n%s", want, output)
+		}
+	}
+}
+
 func TestStatsJSON(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetStatsCmdFlags(t)

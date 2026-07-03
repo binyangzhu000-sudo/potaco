@@ -56,16 +56,16 @@ func runStatus(cmd *cobra.Command, args []string) error {
 		fmt.Fprintln(out, "Use 'potaco auth add <provider>' to connect one.")
 	} else if tui.IsTTY() {
 		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Active provider:"), statusActiveStyle.Render(displayProviderName(provider)))
-		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Active model:"), model)
+		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Active model:"), safeTerminalText(model))
 		fmt.Fprintf(out, "%s %s\n", statusLabelStyle.Render("Base URL:"), formatStatusBaseURL(activeBaseURL))
 	} else {
 		fmt.Fprintf(out, "Active provider: %s\n", displayProviderName(provider))
-		fmt.Fprintf(out, "Active model:    %s\n", model)
+		fmt.Fprintf(out, "Active model:    %s\n", safeTerminalText(model))
 		fmt.Fprintf(out, "Base URL:        %s\n", formatStatusBaseURL(activeBaseURL))
 	}
 	fmt.Fprintln(out)
-	fmt.Fprintf(out, "Config file:     %s\n", configPath)
-	fmt.Fprintf(out, "Credentials:     %s\n", credPath)
+	fmt.Fprintf(out, "Config file:     %s\n", safeTerminalText(configPath))
+	fmt.Fprintf(out, "Credentials:     %s\n", safeTerminalText(credPath))
 	fmt.Fprintln(out)
 
 	if len(providers) == 0 {
@@ -88,7 +88,7 @@ func runStatus(cmd *cobra.Command, args []string) error {
 			if p.AddedAt != "" {
 				added = "  added: " + p.AddedAt
 			}
-			fmt.Fprintf(out, "  %s\t%s\tbase_url: %s\tkey: %s%s%s\n", displayProviderName(p.Name), p.Model, baseURL, keyStatus, active, added)
+			fmt.Fprintf(out, "  %s\t%s\tbase_url: %s\tkey: %s%s%s\n", displayProviderName(p.Name), safeTerminalText(p.Model), baseURL, keyStatus, active, added)
 		}
 	}
 
@@ -99,7 +99,7 @@ func formatStatusBaseURL(baseURL string) string {
 	if baseURL == "" {
 		return "default"
 	}
-	return baseURL
+	return safeTerminalText(baseURL)
 }
 
 func printStatusJSON(out io.Writer, provider, model, activeBaseURL, configPath, credPath string, providers []auth.ProviderInfo) error {

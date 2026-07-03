@@ -114,7 +114,7 @@ func (m statsDashboard) summaryPanel() string {
 func (m statsDashboard) commandPanel() string {
 	lines := []string{statsTitleStyle.Render("Commands")}
 	for _, bucket := range firstBuckets(m.summary.ByCommand, 6) {
-		lines = append(lines, fmt.Sprintf("%-14s %4d  err %d", shortText(bucket.Name, 14), bucket.Count, bucket.Errors))
+		lines = append(lines, fmt.Sprintf("%-14s %4d  err %d", shortText(safeTerminalText(bucket.Name), 14), bucket.Count, bucket.Errors))
 	}
 	if len(lines) == 1 {
 		lines = append(lines, statsMutedStyle.Render("No command data"))
@@ -144,7 +144,7 @@ func (m statsDashboard) recentPanel(width int) string {
 		if !event.Success {
 			state = "err"
 		}
-		line := fmt.Sprintf("%-5s %-16s %-12s %-24s %8s", state, shortText(event.Command, 16), shortText(displayProviderName(event.Provider), 12), shortText(event.Model, 24), formatDuration(time.Duration(event.DurationMS)*time.Millisecond))
+		line := fmt.Sprintf("%-5s %-16s %-12s %-24s %8s", state, shortText(safeTerminalText(event.Command), 16), shortText(displayProviderName(event.Provider), 12), shortText(safeTerminalText(event.Model), 24), formatDuration(time.Duration(event.DurationMS)*time.Millisecond))
 		lines = append(lines, shortText(line, width))
 	}
 	return strings.Join(lines, "\n")

@@ -62,7 +62,7 @@ func runUninstallNonInteractive(cmd *cobra.Command, binaryPath, configDir string
 	if binaryPath != "" {
 		if err := os.Remove(binaryPath); err != nil {
 			if os.IsNotExist(err) {
-				fmt.Fprintf(out, "Binary not found at %s (may have been removed already).\n", binaryPath)
+				renderWarningf(out, "Binary not found at %s (may have been removed already).", binaryPath)
 			} else {
 				return configUserErr(
 					"Cannot remove the binary.",
@@ -71,7 +71,7 @@ func runUninstallNonInteractive(cmd *cobra.Command, binaryPath, configDir string
 				)
 			}
 		} else {
-			fmt.Fprintf(out, "Binary removed: %s\n", binaryPath)
+			renderSuccessf(out, "Binary removed: %s.", binaryPath)
 		}
 	}
 
@@ -128,7 +128,7 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 	if binaryPath != "" {
 		if err := os.Remove(binaryPath); err != nil {
 			if os.IsNotExist(err) {
-				fmt.Fprintf(out, "Binary not found at %s (may have been removed already).\n", binaryPath)
+				renderWarningf(out, "Binary not found at %s (may have been removed already).", binaryPath)
 			} else {
 				return configUserErr(
 					"Cannot remove the binary.",
@@ -137,7 +137,7 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 				)
 			}
 		} else {
-			fmt.Fprintf(out, "Binary removed: %s\n", binaryPath)
+			renderSuccessf(out, "Binary removed: %s.", binaryPath)
 		}
 	}
 
@@ -145,7 +145,7 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 		if err := os.RemoveAll(configDir); err != nil {
 			renderWarningf(out, "could not remove config directory: %v", err)
 		} else {
-			fmt.Fprintf(out, "Config directory removed: %s\n", configDir)
+			renderSuccessf(out, "Config directory removed: %s.", configDir)
 		}
 	}
 

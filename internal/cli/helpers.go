@@ -40,7 +40,7 @@ func displayProviderName(name string) string {
 	if name == "fal" {
 		return "Fal"
 	}
-	return name
+	return safeTerminalText(name)
 }
 
 func flagString(cmd *cobra.Command, name string) string {

@@ -110,7 +110,7 @@ func printStatsText(out io.Writer, summary stats.Summary, priceStatus string) {
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "Top commands")
 	for _, bucket := range firstBuckets(summary.ByCommand, 6) {
-		fmt.Fprintf(out, "  %-18s %4d  errors:%d  cost:$%.4f\n", bucket.Name, bucket.Count, bucket.Errors, bucket.CostUSD)
+		fmt.Fprintf(out, "  %-18s %4d  errors:%d  cost:$%.4f\n", safeTerminalText(bucket.Name), bucket.Count, bucket.Errors, bucket.CostUSD)
 	}
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "Providers")
@@ -124,7 +124,7 @@ func printStatsText(out io.Writer, summary stats.Summary, priceStatus string) {
 		if !event.Success {
 			status = "err"
 		}
-		fmt.Fprintf(out, "  %-8s %-18s %-12s %-24s %s\n", status, event.Command, displayProviderName(event.Provider), event.Model, formatDuration(time.Duration(event.DurationMS)*time.Millisecond))
+		fmt.Fprintf(out, "  %-8s %-18s %-12s %-24s %s\n", status, safeTerminalText(event.Command), displayProviderName(event.Provider), safeTerminalText(event.Model), formatDuration(time.Duration(event.DurationMS)*time.Millisecond))
 	}
 }
 
