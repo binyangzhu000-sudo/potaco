@@ -39,52 +39,19 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 		return fmt.Errorf("init auth: %w", err)
 	}
 
-	if providerName == "" {
-		providerName, _, err = mgr.GetActiveProvider()
-		if err != nil || providerName == "" {
-			return fmt.Errorf("no active provider. Use 'potaco auth add <provider>' to connect one")
+	resolved, err := resolveModelListProvider(mgr, modelListRequest{
+		ProviderName: providerName,
+		APIKey:       apiKey,
+		BaseURL:      baseURL,
+	})
+	if err != nil {
+		if isCancelled(err) {
+			return nil
 		}
+		return err
 	}
 
-	if apiKey == "" {
-		apiKey, err = mgr.GetAPIKey(providerName)
-		if err != nil {
-			return fmt.Errorf("provider %q is not connected. Use 'potaco auth add %s' first", providerName, providerName)
-		}
-	}
-
-	cfg, _ := mgr.LoadConfig()
-	pc := config.ProviderConfig{}
-	if cfg != nil {
-		if configured, ok := cfg.Providers[providerName]; ok {
-			pc = configured
-			if baseURL == "" && configured.BaseURL != "" {
-				baseURL = configured.BaseURL
-			}
-		}
-	}
-	providerType := config.ResolveProviderType(providerName, pc)
-	if baseURL != "" {
-		baseURL, err = config.NormalizeBaseURL(baseURL)
-		if err != nil {
-			return err
-		}
-		if config.BaseURLIsInsecureHTTP(baseURL) {
-			trusted, err := confirmInsecureBaseURL(baseURL)
-			if err != nil {
-				return err
-			}
-			if !trusted {
-				printCancelled()
-				return nil
-			}
-		}
-	}
-	if config.ProviderRequiresBaseURL(providerName, providerType) && baseURL == "" {
-		return fmt.Errorf("base URL required for provider %s", providerName)
-	}
-
-	ad, err := adapter.Get(config.AdapterTypeForProvider(providerName, providerType), apiKey, adapter.AdapterOpts{BaseURL: baseURL})
+	ad, err := adapter.Get(config.AdapterTypeForProvider(resolved.Name, resolved.ProviderType), resolved.APIKey, adapter.AdapterOpts{BaseURL: resolved.BaseURL})
 	if err != nil {
 		return fmt.Errorf("create adapter: %w", err)
 	}
@@ -94,10 +61,10 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 		return fmt.Errorf("discover models: %w", err)
 	}
 	if len(models) == 0 {
-		return fmt.Errorf("no models found for %s", providerName)
+		return fmt.Errorf("no models found for %s", resolved.Name)
 	}
 
-	selected, err := picker(providerName, models)
+	selected, err := picker(resolved.Name, models)
 	if err != nil {
 		if isCancelled(err) {
 			printCancelled()
@@ -109,19 +76,19 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 		return nil
 	}
 
-	if err := mgr.SetActiveProvider(providerName, selected.ID); err != nil {
+	if err := mgr.SetActiveProvider(resolved.Name, selected.ID); err != nil {
 		return fmt.Errorf("set active provider: %w", err)
 	}
-	if err := mgr.SetModelEdit(providerName, selected.ID, selected.Edit); err != nil {
+	if err := mgr.SetModelEdit(resolved.Name, selected.ID, selected.Edit); err != nil {
 		return fmt.Errorf("set model edit capability: %w", err)
 	}
 	if selected.DisplayName != "" || selected.Custom {
-		if err := mgr.SetModelMetadata(providerName, selected.ID, selected.DisplayName, selected.Custom); err != nil {
+		if err := mgr.SetModelMetadata(resolved.Name, selected.ID, selected.DisplayName, selected.Custom); err != nil {
 			return fmt.Errorf("set model metadata: %w", err)
 		}
 	}
 	if selected.Parameters != (config.ModelParameters{}) {
-		if err := mgr.SetModelParameters(providerName, selected.ID, selected.Parameters); err != nil {
+		if err := mgr.SetModelParameters(resolved.Name, selected.ID, selected.Parameters); err != nil {
 			return fmt.Errorf("set model parameters: %w", err)
 		}
 	}
