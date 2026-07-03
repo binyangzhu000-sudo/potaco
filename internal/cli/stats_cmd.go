@@ -32,7 +32,7 @@ func runStats(cmd *cobra.Command, args []string) error {
 		if err := stats.Clear(stats.DefaultPath()); err != nil {
 			return configUserErr("Could not clear stats.", "Check that ~/.potaco/ is writable.", err)
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "%s Stats cleared.\n", iconSuccess)
+		renderSuccess(cmd.OutOrStdout(), "Stats cleared.")
 		return nil
 	}
 

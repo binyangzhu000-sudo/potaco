@@ -151,7 +151,7 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	fmt.Fprintf(cmd.OutOrStdout(), "%s Provider '%s' added successfully. Use 'potaco use %s' to switch to it.\n", iconSuccess, displayProviderName(providerName), providerName)
+	renderSuccessf(cmd.OutOrStdout(), "Provider '%s' added successfully. Use 'potaco use %s' to switch to it.", displayProviderName(providerName), providerName)
 	return nil
 }
 
@@ -188,7 +188,7 @@ func runAuthRemove(cmd *cobra.Command, args []string) error {
 		if err := mgr.Remove(providerName); err != nil {
 			return configError(fmt.Errorf("remove provider: %w", err))
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Provider '%s' removed.\n", displayProviderName(providerName))
+		renderSuccessf(cmd.OutOrStdout(), "Provider '%s' removed.", displayProviderName(providerName))
 		return nil
 	}
 

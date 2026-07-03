@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"fmt"
-
 	"github.com/ncxton/potaco/internal/config"
 	"github.com/spf13/cobra"
 )
@@ -60,6 +58,6 @@ func warnUnsupportedEditParameters(cmd *cobra.Command, params config.ModelParame
 		ignored = append(ignored, "negative_prompt")
 	}
 	for _, name := range ignored {
-		fmt.Fprintf(cmd.ErrOrStderr(), "%s Parameter %s is configured but not applied to edit requests.\n", iconWarning, name)
+		renderWarningf(cmd.ErrOrStderr(), "Parameter %s is configured but not applied to edit requests.", name)
 	}
 }

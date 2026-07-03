@@ -151,7 +151,7 @@ func transientProviderError(err error) bool {
 }
 
 func warnProviderFallback(cmd *cobra.Command, from, to string) {
-	fmt.Fprintf(cmd.ErrOrStderr(), "%s Provider '%s' failed; trying '%s'.\n", iconWarning, displayProviderName(from), displayProviderName(to))
+	renderWarningf(cmd.ErrOrStderr(), "Provider '%s' failed; trying '%s'.", displayProviderName(from), displayProviderName(to))
 }
 
 type generateResult struct {

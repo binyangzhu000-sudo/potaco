@@ -94,12 +94,45 @@ func userErrorLine(ue *UserError) string {
 }
 
 var (
-	errLabelStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("1")).Bold(true)
-	errMsgStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("15"))
+	errStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
+	warnStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
+	successStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
 )
 
 func renderUserErrorColored(w io.Writer, ue *UserError) {
-	fmt.Fprintf(w, "%s %s\n", errLabelStyle.Render(iconError), errMsgStyle.Render(userErrorLine(ue)))
+	renderColoredStatusLine(w, errStyle, iconError, userErrorLine(ue))
+}
+
+func renderError(w io.Writer, message string) {
+	renderStatusLine(w, errStyle, iconError, message)
+}
+
+func renderWarning(w io.Writer, message string) {
+	renderStatusLine(w, warnStyle, iconWarning, message)
+}
+
+func renderWarningf(w io.Writer, format string, args ...any) {
+	renderWarning(w, fmt.Sprintf(format, args...))
+}
+
+func renderSuccess(w io.Writer, message string) {
+	renderStatusLine(w, successStyle, iconSuccess, message)
+}
+
+func renderSuccessf(w io.Writer, format string, args ...any) {
+	renderSuccess(w, fmt.Sprintf(format, args...))
+}
+
+func renderStatusLine(w io.Writer, style lipgloss.Style, icon, message string) {
+	if isWriterTTY(w) {
+		renderColoredStatusLine(w, style, icon, message)
+		return
+	}
+	fmt.Fprintf(w, "%s %s\n", icon, message)
+}
+
+func renderColoredStatusLine(w io.Writer, style lipgloss.Style, icon, message string) {
+	fmt.Fprintln(w, style.Render(icon+" "+message))
 }
 
 func isWriterTTY(w io.Writer) bool {
@@ -159,7 +192,7 @@ func renderAnyError(w io.Writer, err error) {
 		return
 	}
 	if isWriterTTY(w) {
-		fmt.Fprintf(w, "%s %s\n", errLabelStyle.Render(iconError), errMsgStyle.Render(err.Error()))
+		renderColoredStatusLine(w, errStyle, iconError, err.Error())
 	} else {
 		fmt.Fprintf(w, "%s %s\n", iconError, err.Error())
 	}

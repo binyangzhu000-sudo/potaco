@@ -60,7 +60,7 @@ func runConfigSet(cmd *cobra.Command, args []string) error {
 		if err := config.SaveMultiProvider(path, cfg); err != nil {
 			return configError(err)
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Configuration saved to %s\n", path)
+		renderSuccessf(cmd.OutOrStdout(), "Configuration saved to %s.", path)
 		return nil
 	}
 
@@ -110,7 +110,7 @@ func runConfigSet(cmd *cobra.Command, args []string) error {
 		return configError(err)
 	}
 
-	fmt.Fprintf(cmd.OutOrStdout(), "Configuration saved to %s\n", path)
+	renderSuccessf(cmd.OutOrStdout(), "Configuration saved to %s.", path)
 	return nil
 }
 

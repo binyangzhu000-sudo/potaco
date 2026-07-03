@@ -91,6 +91,38 @@ func TestRenderUserErrorWithHint(t *testing.T) {
 	}
 }
 
+func TestRenderUserErrorColoredColorsWholeLine(t *testing.T) {
+	ue := &UserError{Category: CatConfig, Message: "base URL is required"}
+	var buf bytes.Buffer
+	renderUserErrorColored(&buf, ue)
+
+	want := "\x1b[38;5;203m base URL is required\x1b[m\n"
+	if buf.String() != want {
+		t.Fatalf("colored error = %q, want %q", buf.String(), want)
+	}
+}
+
+func TestRenderColoredStatusLinesUseTypeColors(t *testing.T) {
+	tests := []struct {
+		name   string
+		want   string
+		render func(*bytes.Buffer)
+	}{
+		{name: "error", want: "\x1b[38;5;203m" + iconError + " message", render: func(buf *bytes.Buffer) { renderColoredStatusLine(buf, errStyle, iconError, "message") }},
+		{name: "warning", want: "\x1b[33m" + iconWarning + " message", render: func(buf *bytes.Buffer) { renderColoredStatusLine(buf, warnStyle, iconWarning, "message") }},
+		{name: "success", want: "\x1b[38;5;42m" + iconSuccess + " message", render: func(buf *bytes.Buffer) { renderColoredStatusLine(buf, successStyle, iconSuccess, "message") }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			tc.render(&buf)
+			if !strings.Contains(buf.String(), tc.want) {
+				t.Fatalf("colored status = %q, want %q", buf.String(), tc.want)
+			}
+		})
+	}
+}
+
 func TestValidateOutputPathEmpty(t *testing.T) {
 	ue := validateOutputPath("")
 	if ue != nil {

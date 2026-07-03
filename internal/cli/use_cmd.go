@@ -50,9 +50,9 @@ func runUse(cmd *cobra.Command, args []string) error {
 	}
 
 	if model != "" {
-		fmt.Fprintf(cmd.OutOrStdout(), "Switched to provider '%s' with model '%s'.\n", displayProviderName(providerName), model)
+		renderSuccessf(cmd.OutOrStdout(), "Switched to provider '%s' with model '%s'.", displayProviderName(providerName), model)
 	} else {
-		fmt.Fprintf(cmd.OutOrStdout(), "Switched to provider '%s'.\n", displayProviderName(providerName))
+		renderSuccessf(cmd.OutOrStdout(), "Switched to provider '%s'.", displayProviderName(providerName))
 	}
 	return nil
 }

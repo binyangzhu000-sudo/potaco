@@ -34,7 +34,7 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 	// Locate the binary
 	binaryPath, findErr := findPotacoBinaryFn()
 	if findErr != nil && nonInteractive {
-		fmt.Fprintf(cmd.OutOrStdout(), "Warning: potaco binary not found: %v\n", findErr)
+		renderWarningf(cmd.OutOrStdout(), "potaco binary not found: %v", findErr)
 	}
 
 	// Determine home directory
@@ -75,7 +75,7 @@ func runUninstallNonInteractive(cmd *cobra.Command, binaryPath, configDir string
 		}
 	}
 
-	fmt.Fprintf(out, "Uninstall complete.\n")
+	renderSuccess(out, "Uninstall complete.")
 	return nil
 }
 
@@ -86,11 +86,11 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 	if !yes {
 		confirmed, err := confirmActionFn(fmt.Sprintf("This will remove the potaco binary at '%s'. Continue?", binaryPath))
 		if err != nil {
-			fmt.Fprintln(out, "Cancelled.")
+			renderError(out, "Cancelled.")
 			return nil
 		}
 		if !confirmed {
-			fmt.Fprintln(out, "Cancelled.")
+			renderError(out, "Cancelled.")
 			return nil
 		}
 	}
@@ -101,7 +101,7 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 		var err error
 		removeConfig, err = confirmActionFn(fmt.Sprintf("Also remove configuration and credentials at '%s'?", configDir))
 		if err != nil {
-			fmt.Fprintln(out, "Cancelled.")
+			renderError(out, "Cancelled.")
 			return nil
 		}
 	}
@@ -115,11 +115,11 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 		summary += "?"
 		finalConfirm, err := confirmActionFn(summary)
 		if err != nil {
-			fmt.Fprintln(out, "Cancelled.")
+			renderError(out, "Cancelled.")
 			return nil
 		}
 		if !finalConfirm {
-			fmt.Fprintln(out, "Cancelled.")
+			renderError(out, "Cancelled.")
 			return nil
 		}
 	}
@@ -143,13 +143,13 @@ func runUninstallInteractive(cmd *cobra.Command, binaryPath, configDir string, y
 
 	if removeConfig {
 		if err := os.RemoveAll(configDir); err != nil {
-			fmt.Fprintf(out, "Warning: could not remove config directory: %v\n", err)
+			renderWarningf(out, "could not remove config directory: %v", err)
 		} else {
 			fmt.Fprintf(out, "Config directory removed: %s\n", configDir)
 		}
 	}
 
-	fmt.Fprintf(out, "Uninstall complete.\n")
+	renderSuccess(out, "Uninstall complete.")
 	return nil
 }
 

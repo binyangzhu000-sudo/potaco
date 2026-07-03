@@ -23,7 +23,6 @@ type statsDashboard struct {
 var (
 	statsTitleStyle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("42"))
 	statsMutedStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	statsWarnStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 	statsPanelStyle  = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(0, 1)
 	statsActiveStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42")).Bold(true)
 )
@@ -72,7 +71,7 @@ func (m statsDashboard) View() tea.View {
 	panelWidth := max(20, (width-12)/3)
 	header := statsTitleStyle.Render("Potaco Stats") + statsMutedStyle.Render("  "+m.priceStatus)
 	if m.status != "" {
-		header += "  " + statsWarnStyle.Render(m.status)
+		header += "  " + m.renderStatus()
 	}
 	summary := m.panel(0, panelWidth, m.summaryPanel())
 	commands := m.panel(1, panelWidth, m.commandPanel())
@@ -83,6 +82,13 @@ func (m statsDashboard) View() tea.View {
 	view := tea.NewView(strings.Join([]string{header, top, recent, help}, "\n"))
 	view.AltScreen = true
 	return view
+}
+
+func (m statsDashboard) renderStatus() string {
+	if strings.HasPrefix(m.status, iconSuccess) {
+		return successStyle.Render(m.status)
+	}
+	return warnStyle.Render(m.status)
 }
 
 func (m statsDashboard) panel(index, width int, body string) string {
