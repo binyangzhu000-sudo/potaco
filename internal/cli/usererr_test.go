@@ -55,14 +55,20 @@ func TestRenderUserErrorNoHint(t *testing.T) {
 	var buf bytes.Buffer
 	renderUserError(&buf, ue)
 	output := buf.String()
-	if !strings.Contains(output, "Error:") {
-		t.Errorf("should contain 'Error:', got: %q", output)
+	if strings.Contains(output, "Error:") {
+		t.Errorf("should not contain type prefix, got: %q", output)
+	}
+	if strings.Contains(output, "Hint:") {
+		t.Errorf("should not render a separate hint line, got: %q", output)
+	}
+	if !strings.Contains(output, "") {
+		t.Errorf("should contain cancel/error icon, got: %q", output)
 	}
 	if !strings.Contains(output, "Something went wrong.") {
 		t.Errorf("should contain message, got: %q", output)
 	}
-	if strings.Contains(output, "Hint:") {
-		t.Errorf("should not contain Hint when empty, got: %q", output)
+	if got := strings.Count(strings.TrimSpace(output), "\n"); got != 0 {
+		t.Errorf("should render exactly one message line, got: %q", output)
 	}
 }
 
@@ -71,17 +77,17 @@ func TestRenderUserErrorWithHint(t *testing.T) {
 	var buf bytes.Buffer
 	renderUserError(&buf, ue)
 	output := buf.String()
-	if !strings.Contains(output, "Error:") {
-		t.Errorf("should contain 'Error:', got: %q", output)
+	if strings.Contains(output, "Error:") || strings.Contains(output, "Hint:") {
+		t.Errorf("should not contain type prefixes, got: %q", output)
 	}
 	if !strings.Contains(output, "API failed.") {
 		t.Errorf("should contain message, got: %q", output)
 	}
-	if !strings.Contains(output, "Hint:") {
-		t.Errorf("should contain 'Hint:', got: %q", output)
-	}
 	if !strings.Contains(output, "Check your key.") {
 		t.Errorf("should contain hint text, got: %q", output)
+	}
+	if got := strings.Count(strings.TrimSpace(output), "\n"); got != 0 {
+		t.Errorf("should render exactly one message line, got: %q", output)
 	}
 }
 

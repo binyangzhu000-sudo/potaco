@@ -2,7 +2,7 @@ package cli
 
 import (
 	"fmt"
-	"sort"
+	"os"
 	"strconv"
 	"strings"
 
@@ -221,75 +221,20 @@ func setProviderModelEditValue(cfg *config.MultiProviderConfig, providerName, mo
 func runConfigShow(cmd *cobra.Command, args []string) error {
 	path := config.DefaultConfigPath()
 
-	cfg, err := config.LoadMultiProvider(path)
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		return configError(err)
+		if os.IsNotExist(err) {
+			// Keep this as normal command output: no config file is an empty state,
+			// not a failed command.
+			fmt.Fprintln(cmd.OutOrStdout(), "No configuration found. Use 'potaco auth add <provider>' to connect.")
+			return nil
+		}
+		return configError(fmt.Errorf("read config: %w", err))
 	}
-
-	// LoadMultiProvider returns an empty config (not an error) when the
-	// file does not exist. Treat an empty config as "not configured".
-	if cfg.ActiveProvider == "" && len(cfg.Providers) == 0 {
+	if len(raw) == 0 {
 		fmt.Fprintln(cmd.OutOrStdout(), "No configuration found. Use 'potaco auth add <provider>' to connect.")
 		return nil
 	}
-
-	out := cmd.OutOrStdout()
-	fmt.Fprintf(out, "Config file: %s\n\n", path)
-	fmt.Fprintf(out, "Active provider: %s\n", cfg.ActiveProvider)
-	fmt.Fprintf(out, "Active model:    %s\n", cfg.ActiveModel)
-	fmt.Fprintln(out)
-
-	if len(cfg.Providers) == 0 {
-		return nil
-	}
-
-	names := make([]string, 0, len(cfg.Providers))
-	for name := range cfg.Providers {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	fmt.Fprintln(out, "Providers:")
-	for _, name := range names {
-		pc := cfg.Providers[name]
-		active := ""
-		if name == cfg.ActiveProvider {
-			active = " (active)"
-		}
-		fmt.Fprintf(out, "  %s%s\n", name, active)
-		fmt.Fprintf(out, "    model: %s\n", pc.Model)
-		fmt.Fprintf(out, "    base_url: %s\n", formatBaseURL(pc.BaseURL))
-		fmt.Fprintf(out, "    retries: %d\n", pc.Retries)
-		fmt.Fprintf(out, "    timeout: %s\n", formatTimeout(pc.Timeout))
-		if len(pc.Models) > 0 {
-			models := make([]string, 0, len(pc.Models))
-			for model := range pc.Models {
-				models = append(models, model)
-			}
-			sort.Strings(models)
-			fmt.Fprintln(out, "    models:")
-			for _, model := range models {
-				fmt.Fprintf(out, "      %s: edit=%t\n", model, pc.Models[model].Edit)
-			}
-		}
-	}
+	fmt.Fprint(cmd.OutOrStdout(), string(raw))
 	return nil
-}
-
-// formatTimeout renders the timeout (in seconds) for display, returning
-// "default" for a zero value so the output is informative.
-func formatTimeout(secs int) string {
-	if secs <= 0 {
-		return "default"
-	}
-	return fmt.Sprintf("%ds", secs)
-}
-
-// formatBaseURL renders the base URL for display, returning "default"
-// for a zero value so providers without an override are easy to spot.
-func formatBaseURL(baseURL string) string {
-	if baseURL == "" {
-		return "default"
-	}
-	return baseURL
 }

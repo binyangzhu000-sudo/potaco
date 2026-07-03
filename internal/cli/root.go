@@ -205,9 +205,15 @@ func init() {
 			return fmt.Errorf("read non-interactive flag: %w", err)
 		}
 		tui.SetNonInteractive(ni)
-		if err := runConfigMigrations(); err != nil {
-			return err
+		if !shouldSkipConfigMigration(cmd) {
+			if err := runConfigMigrations(); err != nil {
+				return err
+			}
 		}
 		return runAutoUpdateCheck(cmd)
 	}
+}
+
+func shouldSkipConfigMigration(cmd *cobra.Command) bool {
+	return cmd.Name() == "show" && cmd.Parent() != nil && cmd.Parent().Name() == "config"
 }

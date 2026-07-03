@@ -59,6 +59,7 @@ Provider credentials are managed via `auth add`:
 ./potaco config set model gpt-image-2       # Set active provider model
 ./potaco config set model.edit true         # Mark active provider model edit capable
 ./potaco config set auto_update false       # Disable automatic update prompts
+./potaco config show                        # Print raw config.yaml
 ```
 
 ## Coding Style

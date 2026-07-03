@@ -79,6 +79,14 @@ func TestRootCommandHasNonInteractiveFlag(t *testing.T) {
 	}
 }
 
+func TestRootCommandDoesNotHaveInfoSubcommand(t *testing.T) {
+	for _, cmd := range rootCmd.Commands() {
+		if cmd.Name() == "info" {
+			t.Fatal("root command should not have info subcommand")
+		}
+	}
+}
+
 func TestNonInteractiveFlagWiresToTUI(t *testing.T) {
 	resetRootCmdFlags(t)
 	t.Setenv("HOME", t.TempDir())

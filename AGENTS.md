@@ -68,6 +68,7 @@ Config file lives at `~/.potaco/config.yaml`. Update check cache lives at `~/.po
 POTACO_BASE_URL=https://api.openai.com POTACO_API_KEY=sk-test \
   ./potaco gen --prompt "a cat" --dry-run
 ```
+`potaco config show` prints the raw `config.yaml` contents without formatting or migration.
 
 Provider credentials are managed via `auth add`:
 ```

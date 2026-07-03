@@ -231,16 +231,7 @@ potaco config set base_url https://api.example.com/v1        # set active provid
 potaco config set retries 3                                 # set active provider retries
 potaco config set timeout 120                               # set active provider timeout in seconds
 potaco config set auto_update false                         # disable automatic update prompts
-potaco config show                               # display current config
-```
-
-### `potaco info` -- Image metadata
-
-Print metadata about an image file.
-
-```sh
-potaco info output.png
-potaco info output.png --json
+potaco config show                                           # print raw config.yaml
 ```
 
 ### `potaco version` -- Print version
