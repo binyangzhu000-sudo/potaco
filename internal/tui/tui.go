@@ -17,11 +17,11 @@ var printCancelled = func() {
 }
 
 var printUnableToFindModels = func() {
-	fmt.Println(promptErrorStyle.Render(" Unable to find any image generation models."))
+	fmt.Println(promptWarningStyle.Render(" Unable to find any image generation models."))
 }
 
 var printSuccess = func(format string, args ...any) {
-	fmt.Printf(promptSuccessStyle.Render(format)+"\n", args...)
+	fmt.Printf(promptSuccessStyle.Render(" "+format)+"\n", args...)
 }
 
 // SetNonInteractive enables or disables non-interactive mode. When true,

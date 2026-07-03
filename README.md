@@ -294,7 +294,7 @@ providers:
     timeout: 120
 ```
 
-The `base_url` field is optional for built-in provider names (`openai`, `fal`, `replicate`) and overrides their preset URL. It is required for any other provider name, including `custom` and aliases that use a built-in adapter type.
+The `base_url` field is optional for built-in provider names (`openai`, `fal`, `replicate`) and overrides their preset URL. It is required for any other provider name, including `custom` and aliases that use a built-in adapter type. Base URLs must be full `http://` or `https://` URLs; interactive flows warn before continuing with unencrypted `http://` endpoints.
 
 API keys are stored separately in `~/.potaco/credentials.enc`, encrypted with a machine-derived key.
 Update check metadata is stored separately in `~/.potaco/.potaco.json`.

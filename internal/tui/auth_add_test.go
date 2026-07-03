@@ -92,7 +92,7 @@ func TestPromptModelCancelsWhenNoModels(t *testing.T) {
 	if selected.ID != "" {
 		t.Fatalf("model ID = %q, want empty", selected.ID)
 	}
-	if !strings.Contains(string(out), " Unable to find any image generation models.") {
+	if !strings.Contains(string(out), " Unable to find any image generation models.") {
 		t.Fatalf("empty discovery output = %q, want unable message", string(out))
 	}
 }
@@ -119,7 +119,8 @@ func TestRunAuthAddFallsBackToManualModelWhenDiscoveryFails(t *testing.T) {
 		}
 	}
 	runConfirmPrompt = func(label string) (bool, error) {
-		return true, nil
+		t.Fatalf("RunAuthAdd should not ask whether to add after verification failure; prompt = %q", label)
+		return false, nil
 	}
 
 	err := RunAuthAdd("replicate")

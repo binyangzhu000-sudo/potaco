@@ -102,6 +102,15 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 	if baseURL == "" && !authAddRequiresBaseURL(providerName, providerType) {
 		baseURL = resolveBaseURL(cmd, providerName, cfg)
 	}
+	if baseURL != "" {
+		baseURL, err = config.NormalizeBaseURL(baseURL)
+		if err != nil {
+			return configUserErr("Invalid base URL.", "Use a full http:// or https:// URL.", err)
+		}
+		if err := confirmAuthAddBaseURLSafety(baseURL); err != nil {
+			return err
+		}
+	}
 
 	if apiKey == "" {
 		return configError(fmt.Errorf("API key required: use --api-key or set POTACO_API_KEY"))
@@ -142,8 +151,7 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	fmt.Fprintf(cmd.OutOrStdout(), "Provider '%s' added successfully.\n", providerName)
-	fmt.Fprintf(cmd.OutOrStdout(), "Use 'potaco use %s' to switch to it.\n", providerName)
+	fmt.Fprintf(cmd.OutOrStdout(), "%s Provider '%s' added successfully. Use 'potaco use %s' to switch to it.\n", iconSuccess, providerName, providerName)
 	return nil
 }
 

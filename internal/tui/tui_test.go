@@ -84,7 +84,7 @@ func TestPrintSuccessRendersGreenMessage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read output: %v", err)
 	}
-	if !strings.Contains(string(out), "\x1b[38;5;42mProvider 'openai' added successfully.") {
+	if !strings.Contains(string(out), "\x1b[38;5;42m Provider 'openai' added successfully.") {
 		t.Fatalf("success output should be green, got %q", string(out))
 	}
 }

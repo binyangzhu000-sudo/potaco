@@ -44,16 +44,7 @@ func RunAuthAdd(providerName string) error {
 		return fmt.Errorf("create adapter: %w", err)
 	}
 
-	verifyErr := ad.Verify(context.Background())
-	if verifyErr != nil {
-		proceed, err := confirmVerification(verifyErr)
-		if err != nil {
-			return normalizeCancel(err)
-		}
-		if !proceed {
-			return fmt.Errorf("cancelled by user")
-		}
-	}
+	_ = ad.Verify(context.Background())
 
 	selected := modelSelection{}
 	models, discoverErr := ad.DiscoverModels(context.Background())
@@ -169,11 +160,33 @@ func promptBaseURL(providerName, providerType string) (string, error) {
 		}
 		return "", fmt.Errorf("base URL input: %w", err)
 	}
-	baseURL = strings.TrimRight(baseURL, "/")
-	if baseURL == "" {
-		return "", fmt.Errorf("base URL is required for this provider")
+	baseURL, err = config.NormalizeBaseURL(baseURL)
+	if err != nil {
+		return "", err
+	}
+	if config.BaseURLIsInsecureHTTP(baseURL) {
+		trusted, err := confirmInsecureBaseURL(baseURL)
+		if err != nil {
+			return "", err
+		}
+		if !trusted {
+			printCancelled()
+			return "", errCancelled
+		}
 	}
 	return baseURL, nil
+}
+
+func confirmInsecureBaseURL(baseURL string) (bool, error) {
+	trusted, err := runConfirmPrompt(fmt.Sprintf(" Danger: %s uses unencrypted HTTP. Continue only if you trust this URL?", baseURL))
+	if err != nil {
+		if isCancelled(err) {
+			printCancelled()
+			return false, errCancelled
+		}
+		return false, err
+	}
+	return trusted, nil
 }
 
 // promptAPIKey prompts for the provider API key.
@@ -190,19 +203,6 @@ func promptAPIKey(providerName string) (string, error) {
 		return "", fmt.Errorf("API key is required")
 	}
 	return apiKey, nil
-}
-
-// confirmVerification asks whether to add a provider after verification failed.
-func confirmVerification(verifyErr error) (bool, error) {
-	proceed, err := runConfirmPrompt(fmt.Sprintf("Verification failed: %s\nAdd anyway?", verifyErr))
-	if err != nil {
-		if isCancelled(err) {
-			printCancelled()
-			return false, errCancelled
-		}
-		return false, err
-	}
-	return proceed, nil
 }
 
 // promptModel shows a model picker when discovery succeeds.

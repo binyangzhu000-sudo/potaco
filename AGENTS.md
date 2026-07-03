@@ -138,6 +138,7 @@ Subject line is lowercase, no period. Use `feat(scope):` for new features, `fix(
 ### Input Validation
 
 - Normalize user-supplied URLs (trim trailing slashes) before joining with path segments to avoid double-slash endpoints.
+- Validate provider base URLs before model discovery or verification. Unencrypted `http://` base URLs require an explicit interactive trust confirmation; non-interactive commands should reject them.
 - Validate file size and dimensions before decoding user-supplied image files to prevent OOM. Use shared budget checks (`maxImageFileBytes`, `validateImageDimensionsFromBytes`) for every image input path.
 - Do not write multiple binary blobs to stdout in sequence. Reject combinations of flags that would produce undecodable output early with a `UserError`.
 - When an interactive picker returns a zero-value result on cancel, the caller must check for it and return early. Do not let a cancelled selection flow through to downstream operations.

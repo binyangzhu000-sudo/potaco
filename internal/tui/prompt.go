@@ -25,6 +25,7 @@ var (
 	promptMutedStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 	promptKeyStyle     = lipgloss.NewStyle()
 	promptSuccessStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
+	promptWarningStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 	promptErrorStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
 )
 
