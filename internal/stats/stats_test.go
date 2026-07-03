@@ -42,10 +42,3 @@ func TestAppendLoadAndSummarize(t *testing.T) {
 		t.Fatalf("recent = %+v, want newest first", summary.Recent)
 	}
 }
-
-func TestCommandNameStopsAtFlags(t *testing.T) {
-	got := CommandName([]string{"gen", "--prompt", "cat"})
-	if got != "potaco gen" {
-		t.Fatalf("CommandName = %q, want potaco gen", got)
-	}
-}

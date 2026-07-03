@@ -58,20 +58,6 @@ func DefaultPath() string {
 	return filepath.Join(home, ".potaco", "stats.jsonl")
 }
 
-func CommandName(args []string) string {
-	parts := []string{"potaco"}
-	for _, arg := range args {
-		if strings.HasPrefix(arg, "-") {
-			break
-		}
-		if strings.TrimSpace(arg) == "" {
-			continue
-		}
-		parts = append(parts, arg)
-	}
-	return strings.Join(parts, " ")
-}
-
 func Append(path string, event Event) error {
 	if event.Timestamp.IsZero() {
 		event.Timestamp = time.Now()
