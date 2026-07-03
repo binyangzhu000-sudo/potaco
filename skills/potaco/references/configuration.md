@@ -110,7 +110,7 @@ providers:
 potaco config show
 ```
 
-Shows config path, active provider/model, and per-provider model/base URL/retries/timeout.
+Prints the raw `config.yaml` contents.
 
 ```sh
 potaco config set model gpt-image-2

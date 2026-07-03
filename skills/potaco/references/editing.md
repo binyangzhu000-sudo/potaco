@@ -85,8 +85,7 @@ The expanded canvas is checked against a pixel budget. If the expanded dimension
 Replicate edit inputs are model-specific, so Potaco does not expose editing through the `replicate` provider. If the active provider is `replicate`, the edit command returns:
 
 ```
-Error: Image editing is not supported by the 'replicate' provider.
-Hint: Use 'potaco use' to switch to a provider that supports editing.
+ Image editing is not supported by the 'replicate' provider. Use 'potaco use' to switch to a provider that supports editing.
 ```
 
 Switch to a provider that supports editing:

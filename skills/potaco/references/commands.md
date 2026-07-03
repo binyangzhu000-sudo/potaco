@@ -82,7 +82,7 @@ potaco edit --prompt "test edit" --image input.png --dry-run
 
 Replicate does not support editing through Potaco because edit inputs are model-specific.
 
-## Models and info
+## Models
 
 ```sh
 potaco models
@@ -91,8 +91,6 @@ potaco models list openai
 potaco models openai
 potaco models --json
 potaco models list --json
-potaco info image.png
-potaco info image.png --json
 ```
 
 Interactive `models` persists selection. `models list` only displays. In non-interactive mode, `models` behaves like `models list`.
