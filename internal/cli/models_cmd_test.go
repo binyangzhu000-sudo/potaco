@@ -110,7 +110,7 @@ func TestModelsNonInteractiveFallback(t *testing.T) {
 	if !strings.Contains(output, "gpt-image-2") {
 		t.Errorf("models should print discovered image models, got: %s", output)
 	}
-	if !strings.Contains(output, "MODEL ID") {
+	if !strings.Contains(output, "DISPLAY NAME") {
 		t.Errorf("models should print text table, got: %s", output)
 	}
 	if strings.Contains(output, "CAPABILITIES") || strings.Contains(output, "[edit]") {

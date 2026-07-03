@@ -12,7 +12,28 @@ import (
 
 const defaultOpenRouterModelsURL = "https://openrouter.ai/api/v1/models?output_modalities=image"
 
+type OpenRouterModel struct {
+	ID          string
+	DisplayName string
+}
+
 func OpenRouterImageModelIDs(ctx context.Context, client *http.Client) (map[string]bool, error) {
+	catalog, err := OpenRouterImageModels(ctx, client)
+	if err != nil {
+		return nil, err
+	}
+	models := make(map[string]bool, len(catalog)*2)
+	for _, m := range catalog {
+		models[m.ID] = true
+		models[SuffixModelID(m.ID)] = true
+	}
+	if len(models) == 0 {
+		return nil, ErrDiscoveryFailed
+	}
+	return models, nil
+}
+
+func OpenRouterImageModels(ctx context.Context, client *http.Client) ([]OpenRouterModel, error) {
 	url := defaultOpenRouterModelsURL
 	if override := testOpenRouterModelsURL(); override != "" {
 		url = override
@@ -35,6 +56,7 @@ func OpenRouterImageModelIDs(ctx context.Context, client *http.Client) (map[stri
 	var result struct {
 		Data []struct {
 			ID           string `json:"id"`
+			Name         string `json:"name"`
 			Architecture struct {
 				OutputModalities []string `json:"output_modalities"`
 			} `json:"architecture"`
@@ -44,18 +66,75 @@ func OpenRouterImageModelIDs(ctx context.Context, client *http.Client) (map[stri
 		return nil, fmt.Errorf("decode OpenRouter models response: %w", err)
 	}
 
-	models := make(map[string]bool, len(result.Data)*2)
+	models := make([]OpenRouterModel, 0, len(result.Data))
 	for _, m := range result.Data {
 		if m.ID == "" || !openRouterModelOutputsImage(m.Architecture.OutputModalities) {
 			continue
 		}
-		models[m.ID] = true
-		models[SuffixModelID(m.ID)] = true
+		models = append(models, OpenRouterModel{ID: m.ID, DisplayName: m.Name})
 	}
 	if len(models) == 0 {
 		return nil, ErrDiscoveryFailed
 	}
 	return models, nil
+}
+
+func BestOpenRouterImageModelMatch(modelID string, models []OpenRouterModel) (OpenRouterModel, bool) {
+	query := strings.ToLower(modelID)
+	querySuffix := strings.ToLower(SuffixModelID(modelID))
+	best := OpenRouterModel{}
+	bestScore := 0
+	for _, model := range models {
+		id := strings.ToLower(model.ID)
+		suffix := strings.ToLower(SuffixModelID(model.ID))
+		score := modelMatchScore(query, querySuffix, id, suffix)
+		if score > bestScore {
+			best = model
+			bestScore = score
+		}
+	}
+	return best, bestScore >= 60
+}
+
+func modelMatchScore(query, querySuffix, id, suffix string) int {
+	switch {
+	case query == id:
+		return 100
+	case query == suffix || querySuffix == suffix:
+		return 95
+	case strings.Contains(id, query) || strings.Contains(id, querySuffix):
+		return 80
+	case editDistance(querySuffix, suffix) <= 2:
+		return 70
+	default:
+		return 0
+	}
+}
+
+func editDistance(a, b string) int {
+	if a == "" {
+		return len(b)
+	}
+	if b == "" {
+		return len(a)
+	}
+	prev := make([]int, len(b)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		curr := make([]int, len(b)+1)
+		curr[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 0
+			if a[i-1] != b[j-1] {
+				cost = 1
+			}
+			curr[j] = min(prev[j]+1, curr[j-1]+1, prev[j-1]+cost)
+		}
+		prev = curr
+	}
+	return prev[len(b)]
 }
 
 func openRouterModelOutputsImage(modalities []string) bool {

@@ -175,7 +175,6 @@ potaco auth add fal --api-key <key>           # connect fal
 potaco auth add replicate --api-key <key>     # connect Replicate
 potaco auth add custom --api-key <key> --base-url <url>  # connect any OpenAI-compatible endpoint
 potaco auth add openrouter --type openai --api-key <key> --base-url <url>  # named OpenAI-style endpoint
-potaco auth add vercel --type openai --api-key <key> --base-url https://ai-gateway.vercel.sh/v1  # Vercel AI Gateway
 potaco auth add staging-openai --type openai --api-key <key> --base-url <url>  # named provider using a built-in adapter type
 potaco auth remove openai                     # disconnect a provider
 potaco auth list                               # list connected providers
@@ -208,15 +207,15 @@ potaco status --json                            # JSON output
 Discover models from the active provider or a specified provider. By default, the command launches an interactive picker that persists the selected model to config and asks whether it can edit images. In non-interactive mode it prints the discovered model list without changing selection.
 
 ```sh
-potaco models                                    # interactive picker for the active provider
-potaco models openai                             # interactive picker for a specific provider
-potaco models --non-interactive                  # discovered list for the active provider
-potaco models list                               # discovered list for the active provider
-potaco models list openai                        # discovered list for a specific provider
+potaco models                                    # interactive picker with Custom option for the active provider
+potaco models openai                             # interactive picker with Custom option for a specific provider
+potaco models --non-interactive                  # discovered list by display name for the active provider
+potaco models list                               # discovered list by display name for the active provider
+potaco models list openai                        # discovered list by display name for a specific provider
 potaco models --json --non-interactive           # JSON output
 ```
 
-Use `potaco models list` when you only want to see available model IDs without changing the active model. Model discovery does not configure or display generation/edit capability; generation is assumed available, and edit capability is user-configured.
+Use `potaco models list` when you only want to see available models without changing the active model. Interactive pickers include a bottom `Custom` option for manually entering a model ID and display name. Custom display names are saved with a `[Custom]` suffix. Model discovery does not configure or display generation/edit capability; generation is assumed available, and edit capability is user-configured.
 
 ### `potaco config` -- Provider settings
 

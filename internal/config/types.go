@@ -15,7 +15,9 @@ type ProviderConfig struct {
 }
 
 type ModelConfig struct {
-	Edit bool `yaml:"edit"`
+	Edit        bool   `yaml:"edit"`
+	DisplayName string `yaml:"display_name,omitempty"`
+	Custom      bool   `yaml:"custom,omitempty"`
 }
 
 // MultiProviderConfig is the v2 config format supporting multiple providers

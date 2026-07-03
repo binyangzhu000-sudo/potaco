@@ -8,6 +8,8 @@ import (
 	"github.com/ncxton/potaco/internal/adapter"
 )
 
+const customModelSentinel = "__potaco_custom_model__"
+
 // searchModel is a custom Bubble Tea model for searching and selecting
 // from a list of models by typing. The filter updates in real-time as
 // the user types characters.
@@ -60,9 +62,13 @@ func (m *searchModel) clampCursor() {
 	if m.cursor < 0 {
 		m.cursor = 0
 	}
-	if m.cursor > len(m.filtered)-1 {
-		m.cursor = max(0, len(m.filtered)-1)
+	if m.cursor > m.optionCount()-1 {
+		m.cursor = max(0, m.optionCount()-1)
 	}
+}
+
+func (m *searchModel) optionCount() int {
+	return len(m.filtered) + 1
 }
 
 // Update implements tea.Model.
@@ -78,18 +84,16 @@ func (m *searchModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.quitted = true
 			return m, tea.Quit
 		case "enter":
-			if len(m.filtered) > 0 {
+			if m.cursor == len(m.filtered) {
+				m.selected = customModelSentinel
+			} else if len(m.filtered) > 0 {
 				m.selected = m.filtered[m.cursor].ID
 			}
 			return m, tea.Quit
 		case "down", "ctrl+j", "ctrl+n":
-			if len(m.filtered) > 0 {
-				m.cursor = (m.cursor + 1) % len(m.filtered)
-			}
+			m.cursor = (m.cursor + 1) % m.optionCount()
 		case "up", "ctrl+k", "ctrl+p":
-			if len(m.filtered) > 0 {
-				m.cursor = (m.cursor - 1 + len(m.filtered)) % len(m.filtered)
-			}
+			m.cursor = (m.cursor - 1 + m.optionCount()) % m.optionCount()
 		case "backspace":
 			m.query = trimLastRune(m.query)
 			m.applyFilter()
@@ -126,10 +130,7 @@ func (m *searchModel) View() tea.View {
 		if i == m.cursor {
 			cursor = " "
 		}
-		label := model.ID
-		if model.DisplayName != "" && model.DisplayName != model.ID {
-			label += "  " + model.DisplayName
-		}
+		label := modelLabel(model)
 		if i == m.cursor {
 			label = promptPickerStyle.Render(label)
 		}
@@ -142,6 +143,17 @@ func (m *searchModel) View() tea.View {
 		b.WriteString(promptErrorStyle.Render("  No matching models."))
 		b.WriteString("\n")
 	}
+	customCursor := "  "
+	if m.cursor == len(m.filtered) {
+		customCursor = " "
+	}
+	customLabel := promptMutedStyle.Render("Custom")
+	if m.cursor == len(m.filtered) {
+		customLabel = promptPickerStyle.Render("Custom")
+	}
+	b.WriteString(customCursor)
+	b.WriteString(customLabel)
+	b.WriteString("\n")
 
 	b.WriteString("\n")
 	b.WriteString(renderHelp("", "↑↓", " navigate  ", "enter", " select  ", "esc", " cancel"))
@@ -151,4 +163,20 @@ func (m *searchModel) View() tea.View {
 	view.AltScreen = true
 	view.Cursor = tea.NewCursor(inputCursorX(m.query), inputLineY)
 	return view
+}
+
+func modelLabel(model adapter.Model) string {
+	if model.DisplayName == "" || model.DisplayName == model.ID {
+		return model.ID
+	}
+	return model.DisplayName + "  " + model.ID
+}
+
+func (m *searchModel) selectedModel() adapter.Model {
+	for _, model := range m.models {
+		if model.ID == m.selected {
+			return model
+		}
+	}
+	return adapter.Model{ID: m.selected}
 }

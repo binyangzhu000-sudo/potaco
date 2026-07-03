@@ -75,7 +75,7 @@ Provider credentials are managed via `auth add`:
 ./potaco auth add openai --api-key sk-...   # Connect a provider
 ./potaco auth list                          # List connected providers
 ./potaco use openai                         # Switch active provider
-./potaco models                             # Discover available models (interactive)
+./potaco models                             # Discover available models (interactive, includes Custom)
 ./potaco status                             # Show current provider/model status
 ```
 

@@ -53,8 +53,8 @@ Provider credentials are managed via `auth add`:
 ./potaco auth add openrouter --type openai --api-key sk-... --base-url https://openrouter.ai/api/v1  # Connect named OpenAI-style endpoint
 ./potaco auth list                          # List connected providers
 ./potaco use openai                         # Switch active provider
-./potaco models                             # Pick a model interactively
-./potaco models list                        # List available models without changing selection
+./potaco models                             # Pick a model interactively, including Custom
+./potaco models list                        # List available models by display name
 ./potaco status                             # Show current provider/model status
 ./potaco config set model gpt-image-2       # Set active provider model
 ./potaco config set model.edit true         # Mark active provider model edit capable

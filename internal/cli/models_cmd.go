@@ -200,11 +200,18 @@ func printModelsText(out io.Writer, models []adapter.Model) error {
 		fmt.Fprintln(out, "No models found.")
 		return nil
 	}
-	fmt.Fprintf(out, "%-40s %s\n", "MODEL ID", "DISPLAY NAME")
+	fmt.Fprintf(out, "%-40s %s\n", "DISPLAY NAME", "MODEL ID")
 	for _, m := range models {
-		fmt.Fprintf(out, "%-40s %s\n", m.ID, m.DisplayName)
+		fmt.Fprintf(out, "%-40s %s\n", displayNameOrID(m), m.ID)
 	}
 	return nil
+}
+
+func displayNameOrID(model adapter.Model) string {
+	if model.DisplayName != "" {
+		return model.DisplayName
+	}
+	return model.ID
 }
 
 func printModelsJSON(out io.Writer, models []adapter.Model) error {

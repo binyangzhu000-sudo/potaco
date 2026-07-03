@@ -67,7 +67,7 @@ func TestRunModelListPersistsSelection(t *testing.T) {
 		if len(models) != 1 {
 			t.Errorf("models = %d, want 1", len(models))
 		}
-		return modelSelection{ID: "gpt-image-2", Edit: true}, nil
+		return modelSelection{ID: "gpt-image-2", DisplayName: "GPT Image 2", Edit: true}, nil
 	}
 
 	err = runModelListWithPicker("openai", "sk-test", srv.URL, mockPicker)
@@ -95,6 +95,9 @@ func TestRunModelListPersistsSelection(t *testing.T) {
 	}
 	if !cfg.Providers["openai"].Models["gpt-image-2"].Edit {
 		t.Fatal("model edit capability = false, want true")
+	}
+	if cfg.Providers["openai"].Models["gpt-image-2"].DisplayName != "GPT Image 2" {
+		t.Fatalf("model display name = %q, want GPT Image 2", cfg.Providers["openai"].Models["gpt-image-2"].DisplayName)
 	}
 }
 

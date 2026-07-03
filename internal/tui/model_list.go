@@ -3,6 +3,8 @@ package tui
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"strings"
 
 	"github.com/ncxton/potaco/internal/adapter"
 	"github.com/ncxton/potaco/internal/auth"
@@ -10,8 +12,10 @@ import (
 )
 
 type modelSelection struct {
-	ID   string
-	Edit bool
+	ID          string
+	DisplayName string
+	Edit        bool
+	Custom      bool
 }
 
 // modelPicker selects a model from the discovered list. It is abstracted so
@@ -94,6 +98,11 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 	if err := mgr.SetModelEdit(providerName, selected.ID, selected.Edit); err != nil {
 		return fmt.Errorf("set model edit capability: %w", err)
 	}
+	if selected.DisplayName != "" || selected.Custom {
+		if err := mgr.SetModelMetadata(providerName, selected.ID, selected.DisplayName, selected.Custom); err != nil {
+			return fmt.Errorf("set model metadata: %w", err)
+		}
+	}
 	printSuccess("Switched to model '%s'.", selected.ID)
 	return nil
 }
@@ -118,11 +127,99 @@ func PickModel(providerName string, models []adapter.Model) (modelSelection, err
 		if sm.selected == "" {
 			return modelSelection{}, nil
 		}
+		if sm.selected == customModelSentinel {
+			return promptCustomModel()
+		}
 		edit, err := promptModelEditCapable(sm.selected)
 		if err != nil {
 			return modelSelection{}, err
 		}
-		return modelSelection{ID: sm.selected, Edit: edit}, nil
+		selected := sm.selectedModel()
+		return modelSelection{
+			ID:          sm.selected,
+			DisplayName: selected.DisplayName,
+			Edit:        edit,
+		}, nil
 	}
 	return modelSelection{}, fmt.Errorf("unexpected model type")
+}
+
+func promptCustomModel() (modelSelection, error) {
+	modelID, err := promptManualModel()
+	if err != nil {
+		return modelSelection{}, err
+	}
+	modelID, err = confirmOpenRouterModelSuggestion(modelID)
+	if err != nil {
+		return modelSelection{}, err
+	}
+	displayName, err := runInputPrompt("Enter display name:", modelID, false)
+	if err != nil {
+		if isCancelled(err) {
+			printCancelled()
+			return modelSelection{}, errCancelled
+		}
+		return modelSelection{}, fmt.Errorf("display name input: %w", err)
+	}
+	displayName = strings.TrimSpace(displayName)
+	if displayName == "" {
+		displayName = modelID
+	}
+	displayName = ensureCustomDisplayName(displayName)
+
+	edit := true
+	tweak, err := runConfirmPrompt("Tweak advanced settings?")
+	if err != nil {
+		if isCancelled(err) {
+			printCancelled()
+			return modelSelection{}, errCancelled
+		}
+		return modelSelection{}, err
+	}
+	if tweak {
+		edit, err = promptModelEditCapable(modelID)
+		if err != nil {
+			return modelSelection{}, err
+		}
+	}
+
+	return modelSelection{ID: modelID, DisplayName: displayName, Edit: edit, Custom: true}, nil
+}
+
+func confirmOpenRouterModelSuggestion(modelID string) (string, error) {
+	models, err := adapter.OpenRouterImageModels(context.Background(), http.DefaultClient)
+	if err != nil {
+		return modelID, nil
+	}
+	ids := make(map[string]bool, len(models)*2)
+	for _, model := range models {
+		ids[model.ID] = true
+		ids[adapter.SuffixModelID(model.ID)] = true
+	}
+	if ids[modelID] {
+		return modelID, nil
+	}
+	suggestion, ok := adapter.BestOpenRouterImageModelMatch(modelID, models)
+	if !ok {
+		return modelID, nil
+	}
+	replace, err := runConfirmPrompt(fmt.Sprintf(" Model %q was not found on OpenRouter. Use %q instead?", modelID, suggestion.ID))
+	if err != nil {
+		if isCancelled(err) {
+			printCancelled()
+			return "", errCancelled
+		}
+		return "", err
+	}
+	if replace {
+		return suggestion.ID, nil
+	}
+	return modelID, nil
+}
+
+func ensureCustomDisplayName(displayName string) string {
+	if strings.HasSuffix(displayName, " [Custom]") {
+		return displayName
+	}
+	return displayName + " [Custom]"
 }

@@ -62,7 +62,7 @@ func RunAuthAdd(providerName string) error {
 		}
 	}
 
-	return addProvider(providerName, providerType, apiKey, baseURL, selected.ID, selected.Edit)
+	return addProviderSelection(providerName, providerType, apiKey, baseURL, selected)
 }
 
 // normalizeCancel converts errCancelled into a nil error so the CLI exits
@@ -244,6 +244,10 @@ func promptModelEditCapable(modelID string) (bool, error) {
 
 // addProvider stores the credential and config for the connected provider.
 func addProvider(providerName, providerType, apiKey, baseURL, modelID string, edit bool) error {
+	return addProviderSelection(providerName, providerType, apiKey, baseURL, modelSelection{ID: modelID, Edit: edit})
+}
+
+func addProviderSelection(providerName, providerType, apiKey, baseURL string, selected modelSelection) error {
 	mgr, err := auth.New()
 	if err != nil {
 		return fmt.Errorf("init auth: %w", err)
@@ -256,12 +260,17 @@ func addProvider(providerName, providerType, apiKey, baseURL, modelID string, ed
 			return fmt.Errorf("set base URL: %w", err)
 		}
 	}
-	if modelID != "" {
-		if err := mgr.SetActiveProvider(providerName, modelID); err != nil {
+	if selected.ID != "" {
+		if err := mgr.SetActiveProvider(providerName, selected.ID); err != nil {
 			return fmt.Errorf("set model: %w", err)
 		}
-		if err := mgr.SetModelEdit(providerName, modelID, edit); err != nil {
+		if err := mgr.SetModelEdit(providerName, selected.ID, selected.Edit); err != nil {
 			return fmt.Errorf("set model edit capability: %w", err)
+		}
+		if selected.DisplayName != "" || selected.Custom {
+			if err := mgr.SetModelMetadata(providerName, selected.ID, selected.DisplayName, selected.Custom); err != nil {
+				return fmt.Errorf("set model metadata: %w", err)
+			}
 		}
 	}
 	printSuccess("Provider '%s' added successfully.", providerName)

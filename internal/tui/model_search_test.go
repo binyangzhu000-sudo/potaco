@@ -129,6 +129,9 @@ func TestSearchFilterNoMatch(t *testing.T) {
 	if len(m.filtered) != 0 {
 		t.Errorf("expected 0 filtered models, got %d", len(m.filtered))
 	}
+	if !strings.Contains(m.View().Content, "Custom") {
+		t.Fatal("custom option should remain visible when no discovered model matches")
+	}
 }
 
 func TestSearchCursorClampsToFiltered(t *testing.T) {
@@ -144,9 +147,9 @@ func TestSearchCursorClampsToFiltered(t *testing.T) {
 	m.query = "schnell"
 	m.applyFilter()
 
-	// applyFilter calls clampCursor internally, so cursor should be 0
-	if m.cursor != 0 {
-		t.Errorf("expected cursor clamped to 0, got %d", m.cursor)
+	// applyFilter clamps to the last visible option, which is Custom.
+	if m.cursor != 1 {
+		t.Errorf("expected cursor clamped to Custom at 1, got %d", m.cursor)
 	}
 }
 
@@ -201,7 +204,11 @@ func TestSearchArrowDownMovesCursor(t *testing.T) {
 	if m.cursor != 2 {
 		t.Errorf("expected cursor at 2, got %d", m.cursor)
 	}
-	// Wrap at bottom
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
+	if m.cursor != 3 {
+		t.Errorf("expected cursor at Custom row 3, got %d", m.cursor)
+	}
+	// Wrap after Custom.
 	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if m.cursor != 0 {
 		t.Errorf("expected cursor to wrap to 0, got %d", m.cursor)
@@ -230,8 +237,8 @@ func TestSearchKeyboardFilteringAndNavigationWithBubbleTeaV2(t *testing.T) {
 	}
 
 	m.Update(tea.KeyPressMsg(tea.Key{Code: 'j', Mod: tea.ModCtrl}))
-	if m.cursor != 0 {
-		t.Fatalf("ctrl+j should wrap cursor to 0, got %d", m.cursor)
+	if m.cursor != 2 {
+		t.Fatalf("ctrl+j should move cursor to custom row 2, got %d", m.cursor)
 	}
 
 	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyUp}))
