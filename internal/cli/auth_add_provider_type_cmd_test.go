@@ -26,7 +26,7 @@ func TestAuthAddCustomNamedProviderWithTypeAndBaseURL(t *testing.T) {
 	newAuthTest(t)
 	rootCmd.SetArgs([]string{
 		"auth", "add", "openrouter",
-		"--type", "openai-compatible",
+		"--type", "openai",
 		"--api-key", "sk-test",
 		"--base-url", "https://openrouter.ai/api/v1",
 		"--force",
@@ -50,8 +50,8 @@ func TestAuthAddCustomNamedProviderWithTypeAndBaseURL(t *testing.T) {
 	if !ok {
 		t.Fatal("openrouter provider should be configured")
 	}
-	if pc.Type != "openai-compatible" {
-		t.Fatalf("provider type = %q, want openai-compatible", pc.Type)
+	if pc.Type != "openai" {
+		t.Fatalf("provider type = %q, want openai", pc.Type)
 	}
 	if pc.BaseURL != "https://openrouter.ai/api/v1" {
 		t.Fatalf("base URL = %q, want https://openrouter.ai/api/v1", pc.BaseURL)
@@ -59,7 +59,7 @@ func TestAuthAddCustomNamedProviderWithTypeAndBaseURL(t *testing.T) {
 }
 
 func TestAuthAddAliasWithBuiltInTypeRequiresBaseURL(t *testing.T) {
-	tests := []string{"openai", "fal", "vercel"}
+	tests := []string{"openai", "fal", "replicate"}
 	for _, providerType := range tests {
 		t.Run(providerType, func(t *testing.T) {
 			newAuthTest(t)
@@ -188,9 +188,9 @@ func TestShouldRunInteractiveAuthAdd(t *testing.T) {
 			want:         false,
 		},
 		{
-			name:             "openai-compatible provider without base URL prompts in interactive mode",
+			name:             "openai alias without base URL prompts in interactive mode",
 			providerName:     "openrouter",
-			providerTypeFlag: "openai-compatible",
+			providerTypeFlag: "openai",
 			apiKey:           "sk-test",
 			interactive:      true,
 			want:             true,
@@ -212,9 +212,9 @@ func TestShouldRunInteractiveAuthAdd(t *testing.T) {
 			want:             true,
 		},
 		{
-			name:             "vercel alias without base URL prompts in interactive mode",
-			providerName:     "staging-vercel",
-			providerTypeFlag: "vercel",
+			name:             "replicate alias without base URL prompts in interactive mode",
+			providerName:     "staging-replicate",
+			providerTypeFlag: "replicate",
 			apiKey:           "sk-test",
 			interactive:      true,
 			want:             true,
@@ -226,9 +226,9 @@ func TestShouldRunInteractiveAuthAdd(t *testing.T) {
 			want:         true,
 		},
 		{
-			name:             "complete openai-compatible provider does not prompt",
+			name:             "complete openai alias does not prompt",
 			providerName:     "openrouter",
-			providerTypeFlag: "openai-compatible",
+			providerTypeFlag: "openai",
 			apiKey:           "sk-test",
 			baseURL:          "https://openrouter.ai/api/v1",
 			interactive:      true,

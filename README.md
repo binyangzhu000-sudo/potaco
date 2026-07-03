@@ -9,14 +9,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Latest Release](https://img.shields.io/github/v/release/ncxton/potaco)](https://github.com/ncxton/potaco/releases/latest)
 
-Potaco is a Go CLI for image generation and editing via multiple AI image providers. Connect to OpenAI, fal, Vercel AI Gateway, or any OpenAI-compatible API via the custom provider.
+Potaco is a Go CLI for image generation and editing via multiple AI image providers. Connect to OpenAI, fal, Replicate, or any OpenAI-compatible API via the custom provider.
 
 > [!WARNING]
 > This project is still in **beta**. Therefore, critical breakages or bugs are to be expected. Use at your own risk, and please report any issues you encounter.
 
 ## Features
 
-- **Multi-provider** support for OpenAI, fal, Vercel AI Gateway, and custom OpenAI-compatible endpoints
+- **Multi-provider** support for OpenAI, fal, Replicate, and custom OpenAI-compatible endpoints
 - **Encrypted credentials** stored locally
 - **Auth management** with `auth add/remove/list` commands
 - **Provider switching** with `potaco use <provider>`
@@ -24,8 +24,8 @@ Potaco is a Go CLI for image generation and editing via multiple AI image provid
 - **Generate** images from text prompts with size, quality, seed, and guidance control
 - **Edit** existing images with inpainting (mask-based) and outpainting (canvas extension)
 - **Status** and **models** commands to inspect current state and available models
-- **Interactive TUI** with interactive forms for auth, model selection, and provider switching
-- **Info** inspect image metadata (dimensions, format, file size, color model)
+- **Stats** dashboard for local command analytics and estimated spend
+- **Interactive TUI** with hand-crafted prompts for auth, model selection, and provider switching
 - **Retry** with exponential backoff on rate-limit and server errors
 - **JSON output** for scripting and piping
 - **Dry-run mode** to validate requests without calling the API
@@ -62,7 +62,7 @@ Supported platforms:
 ## Quick Start
 
 ```sh
-# Connect a provider (interactive TUI prompts for key, verification, and model)
+# Connect a provider (hand-crafted TUI prompts for key, verification, and model)
 potaco auth add openai
 
 # Or non-interactive:
@@ -77,8 +77,8 @@ potaco use fal
 
 # List or pick available models from the active provider
 potaco models                      # interactive picker (persists the selected model)
-potaco models list                 # static list of models
-potaco models list openai          # static list for a specific provider
+potaco models list                 # discovered model list
+potaco models list openai          # discovered list for a specific provider
 
 # Check current status
 potaco status
@@ -94,13 +94,13 @@ Generate new images from a text prompt.
 |------|------|----------|---------|-------------|
 | `--prompt`, `-p` | string | yes | | Text description of the desired image(s) |
 | `--model` | string | no | from config | Model to use (e.g., `gpt-image-2`) |
-| `--size` | string | no | `1024x1024` | Image dimensions (WxH) |
-| `--quality` | string | no | `auto` | Image quality (`low`, `medium`, `high`, or `auto`) |
-| `--n` | int | no | `1` | Number of images to generate |
-| `--seed` | int | no | `0` | Reproducibility seed |
-| `--guidance-scale` | float | no | `0` | Guidance scale |
-| `--negative-prompt` | string | no | | Negative prompt |
-| `--response-format` | string | no | `b64_json` | Response format (`url` or `b64_json`) |
+| `--size` | string | no | from model config | Override image dimensions (WxH) |
+| `--quality` | string | no | from model config | Override image quality (`low`, `medium`, `high`, or `auto`) |
+| `--n` | int | no | from model config | Override number of images to generate |
+| `--seed` | int | no | from model config | Override reproducibility seed |
+| `--guidance-scale` | float | no | from model config | Override guidance scale |
+| `--negative-prompt` | string | no | from model config | Override negative prompt |
+| `--response-format` | string | no | from model config | Override response format (`url` or `b64_json`) |
 | `--output`, `-o` | string | no | auto | Output file path (auto: `potaco-YYYYMMDD-HHMMSS.png`) |
 | `--output-format` | string | no | `png` | Output format (`png` or `jpeg`) |
 | `--stdout` | bool | no | `false` | Pipe raw image bytes to stdout |
@@ -116,11 +116,17 @@ Generate new images from a text prompt.
 
 ```sh
 potaco gen --prompt "a red fox in a forest"
-potaco gen --prompt "a cityscape at night" --size 1536x1024 --quality high --n 2
-potaco gen --prompt "portrait of a woman" --seed 42 --json
+potaco config set model.parameters.size 1536x1024
+potaco config set model.parameters.quality high
+potaco gen --prompt "a cityscape at night"
+potaco config set model.parameters.seed 42
+potaco gen --prompt "portrait of a woman" --json
+potaco gen --prompt "portrait of a woman" --size 1024x1792 --quality medium
 potaco gen --prompt "test" --dry-run
 potaco gen --prompt "test" --provider fal --api-key <key> --dry-run
 ```
+
+When no provider, API key, or base URL override is supplied, generation can fall back to another configured provider with the same or similar model ID after a transient provider failure such as a rate limit, timeout, or server error. Fallback providers are tried after the active provider in A-Z order.
 
 ### `potaco edit` -- Edit existing images
 
@@ -135,9 +141,9 @@ Edit an existing image with inpainting (mask-based editing) or outpainting (canv
 | `--mask-circle` | string | no | | Circular mask: `x,y,r` in pixels |
 | `--extend` | string | no | | Outpaint: `top=N,bottom=N,left=N,right=N` or `all=N` |
 | `--model` | string | no | from config | Model to use |
-| `--size` | string | no | `1024x1024` | Image dimensions (WxH) |
-| `--n` | int | no | `1` | Number of images to generate |
-| `--response-format` | string | no | `b64_json` | Response format (`url` or `b64_json`) |
+| `--size` | string | no | from model config | Override image dimensions (WxH) |
+| `--n` | int | no | from model config | Override number of images to generate |
+| `--response-format` | string | no | from model config | Override response format (`url` or `b64_json`) |
 | `--output`, `-o` | string | no | auto | Output file path |
 | `--output-format` | string | no | `png` | Output format (`png` or `jpeg`) |
 | `--stdout` | bool | no | `false` | Pipe raw image bytes to stdout |
@@ -164,6 +170,8 @@ potaco config set model.edit true
 potaco config set providers.openai.models.gpt-image-2.edit true
 ```
 
+Edit requests use the same transient fallback behavior as generation, but only to configured providers whose matching model is marked edit capable.
+
 ### `potaco auth` -- Manage provider credentials
 
 Connect providers, add API keys, and manage credentials. Credentials are encrypted at rest.
@@ -172,9 +180,9 @@ Connect providers, add API keys, and manage credentials. Credentials are encrypt
 potaco auth add openai                        # interactive TUI flow
 potaco auth add openai --api-key sk-xxx       # non-interactive
 potaco auth add fal --api-key <key>           # connect fal
-potaco auth add vercel --api-key <key>        # connect Vercel AI Gateway
+potaco auth add replicate --api-key <key>     # connect Replicate
 potaco auth add custom --api-key <key> --base-url <url>  # connect any OpenAI-compatible endpoint
-potaco auth add openrouter --type openai-compatible --api-key <key> --base-url <url>  # named custom endpoint
+potaco auth add openrouter --type openai --api-key <key> --base-url <url>  # named OpenAI-style endpoint
 potaco auth add staging-openai --type openai --api-key <key> --base-url <url>  # named provider using a built-in adapter type
 potaco auth remove openai                     # disconnect a provider
 potaco auth list                               # list connected providers
@@ -202,20 +210,33 @@ potaco status                                  # text output
 potaco status --json                            # JSON output
 ```
 
-### `potaco models` -- Pick or list available models
+### `potaco stats` -- Command analytics
 
-Discover models from the active provider or a specified provider. By default, the command launches an interactive picker that persists the selected model to config and asks whether it can edit images. In non-interactive mode it falls back to a static list.
+Show a local analytics dashboard for command count, duration, errors, providers, recent runs, and estimated cost. Interactive terminals get a btop-style dashboard; non-interactive shells get a plain text report.
 
 ```sh
-potaco models                                    # interactive picker for the active provider
-potaco models openai                             # interactive picker for a specific provider
-potaco models --non-interactive                  # static list for the active provider
-potaco models list                               # static list for the active provider
-potaco models list openai                        # static list for a specific provider
-potaco models --json --non-interactive           # JSON output (static list)
+potaco stats                         # interactive dashboard
+potaco stats --non-interactive        # plain text fallback
+potaco --json stats --non-interactive # JSON summary
+potaco stats --clear                  # clear local stats history
 ```
 
-Use `potaco models list` when you only want to see available model IDs without changing the active model. Model discovery does not configure or display generation/edit capability; generation is assumed available, and edit capability is user-configured.
+Dashboard keys: `tab` switches focused panel, `r` refreshes, `c` clears local stats, and `q` or `ctrl+c` closes. Cost is estimated from OpenRouter model pricing when available.
+
+### `potaco models` -- Pick or list available models
+
+Discover models from the active provider or a specified provider. By default, the command launches an interactive picker that persists the selected model to config and asks whether it can edit images. In non-interactive mode it prints the discovered model list without changing selection.
+
+```sh
+potaco models                                    # interactive picker with Custom option for the active provider
+potaco models openai                             # interactive picker with Custom option for a specific provider
+potaco models --non-interactive                  # discovered list by display name for the active provider
+potaco models list                               # discovered list by display name for the active provider
+potaco models list openai                        # discovered list by display name for a specific provider
+potaco models --json --non-interactive           # JSON output
+```
+
+Use `potaco models list` when you only want to see available models without changing the active model. Interactive pickers include a bottom `Custom` option for manually entering a model ID and display name. Custom display names are saved with a `[Custom]` suffix. Model discovery does not configure or display generation/edit capability; generation is assumed available, and edit capability is user-configured.
 
 ### `potaco config` -- Provider settings
 
@@ -223,24 +244,24 @@ Manage per-provider settings stored in `~/.potaco/config.yaml`. API keys are sto
 
 ```sh
 potaco config set model gpt-image-2                         # change active provider model
-potaco config set providers.vercel.model openai/gpt-image-2 # set a provider model
+potaco config set providers.replicate.model black-forest-labs/flux-schnell # set a provider model
 potaco config set model.edit true                           # mark active provider model edit capable
 potaco config set providers.openai.models.gpt-image-2.edit true # mark a specific model edit capable
+potaco config set model.parameters.size 1536x1024            # set active model image size
+potaco config set model.parameters.quality high              # set active model quality
+potaco config set model.parameters.n 2                       # set active model output count
+potaco config set model.parameters.response_format url       # set active model response format
+potaco config set model.parameters.seed 42                   # set active model seed
+potaco config set model.parameters.guidance_scale 7.5        # set active model guidance
+potaco config set model.parameters.negative_prompt blurry    # set active model negative prompt
 potaco config set base_url https://api.example.com/v1        # set active provider base URL
 potaco config set retries 3                                 # set active provider retries
 potaco config set timeout 120                               # set active provider timeout in seconds
 potaco config set auto_update false                         # disable automatic update prompts
-potaco config show                               # display current config
+potaco config show                                           # print raw config.yaml
 ```
 
-### `potaco info` -- Image metadata
-
-Print metadata about an image file.
-
-```sh
-potaco info output.png
-potaco info output.png --json
-```
+Generation and edit parameters are stored per model under `providers.<name>.models.<model>.parameters`. Command flags such as `--size`, `--quality`, and `--response-format` still work and override the model configuration for that run. `potaco edit` warns when generation-only parameters such as `quality`, `seed`, `guidance_scale`, or `negative_prompt` are configured but not applied to edit requests.
 
 ### `potaco version` -- Print version
 
@@ -302,7 +323,7 @@ providers:
     timeout: 120
 ```
 
-The `base_url` field is optional for built-in provider names (`openai`, `fal`, `vercel`) and overrides their preset URL. It is required for any other provider name, including `custom` and aliases that use a built-in adapter type.
+The `base_url` field is optional for built-in provider names (`openai`, `fal`, `replicate`) and overrides their preset URL. It is required for any other provider name, including `custom` and aliases that use a built-in adapter type. Base URLs must be full `http://` or `https://` URLs; interactive flows warn before continuing with unencrypted `http://` endpoints.
 
 API keys are stored separately in `~/.potaco/credentials.enc`, encrypted with a machine-derived key.
 Update check metadata is stored separately in `~/.potaco/.potaco.json`.
@@ -311,7 +332,7 @@ Update check metadata is stored separately in `~/.potaco/.potaco.json`.
 
 | Variable | Description |
 |----------|-------------|
-| `POTACO_PROVIDER` | Active provider name (e.g., `openai`, `fal`, `vercel`, `custom`) |
+| `POTACO_PROVIDER` | Active provider name (e.g., `openai`, `fal`, `replicate`, `custom`) |
 | `POTACO_API_KEY` | API key for the active provider |
 | `POTACO_MODEL` | Default model for the active provider |
 | `POTACO_BASE_URL` | Override the provider's base URL (required for `custom` and provider aliases) |
@@ -327,7 +348,9 @@ The known provider names below ship with preset base URLs. Any other auth name, 
 |----------|-----------|--------------|
 | `openai` | Bearer | Yes |
 | `fal` | Key | Yes |
-| `vercel` | Bearer | No |
+| `replicate` | Bearer | No |
+
+Replicate model discovery is not automatic; configure an image model ID manually in `owner/model` format, for example `potaco config set model black-forest-labs/flux-schnell`.
 
 ## Contributing
 

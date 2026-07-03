@@ -2,10 +2,12 @@
 package auth
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/ncxton/potaco/internal/config"
 	"github.com/ncxton/potaco/internal/credential"
 )
 
@@ -87,7 +89,7 @@ func TestAuthAddDoesNotSetDefaultModel(t *testing.T) {
 func TestAuthManagerAddProviderStoresType(t *testing.T) {
 	auth := newTestAuth(t)
 
-	if err := auth.AddProvider("openrouter", "openai-compatible", "sk-test"); err != nil {
+	if err := auth.AddProvider("openrouter", "openai", "sk-test"); err != nil {
 		t.Fatalf("AddProvider: %v", err)
 	}
 
@@ -96,11 +98,51 @@ func TestAuthManagerAddProviderStoresType(t *testing.T) {
 		t.Fatalf("LoadConfig: %v", err)
 	}
 	pc := cfg.Providers["openrouter"]
-	if pc.Type != "openai-compatible" {
-		t.Fatalf("Type = %q, want openai-compatible", pc.Type)
+	if pc.Type != "openai" {
+		t.Fatalf("Type = %q, want openai", pc.Type)
 	}
 	if cfg.ActiveProvider != "openrouter" {
 		t.Fatalf("ActiveProvider = %q, want openrouter", cfg.ActiveProvider)
+	}
+}
+
+func TestAddProviderSetupRestoresExistingCredentialOnConfigFailure(t *testing.T) {
+	auth := newTestAuth(t)
+	if err := auth.AddProvider("openai", "openai", "sk-old"); err != nil {
+		t.Fatalf("AddProvider: %v", err)
+	}
+	previous, err := auth.store.GetCredential("openai")
+	if err != nil {
+		t.Fatalf("get previous credential: %v", err)
+	}
+
+	cfg, err := auth.LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if err := config.SaveMultiProvider(auth.configPath, cfg); err != nil {
+		t.Fatalf("SaveMultiProvider: %v", err)
+	}
+	configDir := filepath.Dir(auth.configPath)
+	if err := os.Chmod(configDir, 0500); err != nil {
+		t.Fatalf("chmod config dir: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(configDir, 0700) })
+
+	err = auth.AddProviderSetup(ProviderSetup{
+		ProviderName: "openai",
+		ProviderType: "openai",
+		APIKey:       "sk-new",
+	})
+	if err == nil {
+		t.Fatal("AddProviderSetup should fail when config cannot be saved")
+	}
+	restored, err := auth.store.GetCredential("openai")
+	if err != nil {
+		t.Fatalf("get restored credential: %v", err)
+	}
+	if restored.APIKey != previous.APIKey || !restored.AddedAt.Equal(previous.AddedAt) {
+		t.Fatalf("credential = %+v, want restored %+v", restored, previous)
 	}
 }
 

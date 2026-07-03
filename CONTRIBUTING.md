@@ -48,16 +48,20 @@ Provider credentials are managed via `auth add`:
 
 ```sh
 ./potaco auth add openai --api-key sk-...   # Connect a provider
+./potaco auth add replicate --api-key r8_... # Connect Replicate
 ./potaco auth add custom --api-key sk-... --base-url https://api.example.com/v1  # Connect custom endpoint
-./potaco auth add openrouter --type openai-compatible --api-key sk-... --base-url https://openrouter.ai/api/v1  # Connect named custom endpoint
+./potaco auth add openrouter --type openai --api-key sk-... --base-url https://openrouter.ai/api/v1  # Connect named OpenAI-style endpoint
 ./potaco auth list                          # List connected providers
 ./potaco use openai                         # Switch active provider
-./potaco models                             # Pick a model interactively
-./potaco models list                        # List available models without changing selection
+./potaco models                             # Pick a model interactively, including Custom
+./potaco models list                        # List available models by display name
 ./potaco status                             # Show current provider/model status
+./potaco stats --non-interactive             # Show local command analytics
 ./potaco config set model gpt-image-2       # Set active provider model
 ./potaco config set model.edit true         # Mark active provider model edit capable
+./potaco config set model.parameters.size 1536x1024  # Set active model size
 ./potaco config set auto_update false       # Disable automatic update prompts
+./potaco config show                        # Print raw config.yaml
 ```
 
 ## Coding Style
@@ -118,7 +122,7 @@ The following checks run on every PR:
 - Adapter tests use `httptest.Server` mocks and override `Adapter.backoff` and `Adapter.sleep` (via `SetBackoff`/`SetSleep`) to 1ms for fast retry tests
 - Credential tests verify encrypt/decrypt roundtrips with test keys and temp directories
 - Image tests use `t.TempDir()` for temp files and `bytes.Buffer` for in-memory roundtrips
-- TUI tests are minimal (smoke tests) since interactive forms require a TTY
+- TUI tests are minimal (smoke tests) since interactive prompts require a TTY
 - Use `--dry-run` for local testing without a real provider
 
 ## Releasing (Maintainers)

@@ -114,6 +114,131 @@ func TestGenDryRunBodyUsesLowercaseJSONKeys(t *testing.T) {
 	}
 }
 
+func TestGenDryRunUsesConfiguredModelParameters(t *testing.T) {
+	setupAuthProvider(t, "sk-test")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.size", "1536x1024"},
+		{"config", "set", "model.parameters.quality", "high"},
+		{"config", "set", "model.parameters.n", "2"},
+		{"config", "set", "model.parameters.response_format", "url"},
+		{"config", "set", "model.parameters.seed", "42"},
+		{"config", "set", "model.parameters.guidance_scale", "7.5"},
+		{"config", "set", "model.parameters.negative_prompt", "blurry"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "a cat", "--dry-run"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("gen --dry-run: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{`"size": "1536x1024"`, `"quality": "high"`, `"n": 2`, `"response_format": "url"`, `"seed": 42`, `"guidance_scale": 7.5`, `"negative_prompt": "blurry"`} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing %s:\n%s", want, output)
+		}
+	}
+}
+
+func TestGenRejectsUntrustedHTTPBaseURLBeforeRequest(t *testing.T) {
+	setupAuthProvider(t, "sk-test")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("auth.New: %v", err)
+	}
+	if err := mgr.SetBaseURL("openai", srv.URL); err != nil {
+		t.Fatalf("set base URL: %v", err)
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "a cat"})
+
+	err = rootCmd.Execute()
+	if err == nil {
+		t.Fatal("gen should reject untrusted HTTP base URL")
+	}
+	if !strings.Contains(err.Error(), "insecure base URL") {
+		t.Fatalf("error = %v, want insecure base URL", err)
+	}
+	if calls != 0 {
+		t.Fatalf("server calls = %d, want 0", calls)
+	}
+}
+
+func TestGenDryRunFlagsOverrideConfiguredModelParameters(t *testing.T) {
+	setupAuthProvider(t, "sk-test")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.size", "1536x1024"},
+		{"config", "set", "model.parameters.quality", "high"},
+		{"config", "set", "model.parameters.n", "2"},
+		{"config", "set", "model.parameters.response_format", "url"},
+		{"config", "set", "model.parameters.seed", "42"},
+		{"config", "set", "model.parameters.guidance_scale", "7.5"},
+		{"config", "set", "model.parameters.negative_prompt", "blurry"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{
+		"gen",
+		"--prompt", "a cat",
+		"--size", "1024x1792",
+		"--quality", "medium",
+		"--n", "1",
+		"--response-format", "b64_json",
+		"--seed", "99",
+		"--guidance-scale", "3.25",
+		"--negative-prompt", "rain",
+		"--dry-run",
+	})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("gen --dry-run: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{`"size": "1024x1792"`, `"quality": "medium"`, `"n": 1`, `"response_format": "b64_json"`, `"seed": 99`, `"guidance_scale": 3.25`, `"negative_prompt": "rain"`} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing override %s:\n%s", want, output)
+		}
+	}
+	for _, stale := range []string{`"size": "1536x1024"`, `"quality": "high"`, `"n": 2`, `"response_format": "url"`, `"seed": 42`, `"guidance_scale": 7.5`, `"negative_prompt": "blurry"`} {
+		if strings.Contains(output, stale) {
+			t.Fatalf("dry-run output contains configured value despite flag override %s:\n%s", stale, output)
+		}
+	}
+}
+
 func TestGenCommandMissingConfigError(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
@@ -172,7 +297,8 @@ func resetGenCmdFlags(t *testing.T) {
 	t.Helper()
 	flags := genCmd.Flags()
 	for _, name := range []string{"dry-run", "prompt", "model", "output", "stdout",
-		"provider", "base-url", "api-key", "retries", "timeout"} {
+		"provider", "base-url", "api-key", "retries", "timeout",
+		"size", "quality", "n", "seed", "guidance-scale", "negative-prompt", "response-format"} {
 		if fl := flags.Lookup(name); fl != nil {
 			if err := flags.Set(name, fl.DefValue); err != nil {
 				t.Fatalf("reset gen flag %s: %v", name, err)
@@ -269,48 +395,62 @@ func TestGenDryRunFalProvider(t *testing.T) {
 	}
 }
 
-func TestGenDryRunVercelProvider(t *testing.T) {
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+func TestGenDryRunReplicateProvider(t *testing.T) {
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 	resetGenCmdFlags(t)
 	t.Cleanup(func() { resetGenCmdFlags(t) })
 
 	var buf bytes.Buffer
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
-	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "vercel", "--base-url", "https://ai-gateway.vercel.sh/v1"})
+	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "replicate", "--base-url", "https://api.replicate.com/v1"})
 	if err := rootCmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 
 	output := buf.String()
 	if !strings.Contains(output, "Bearer [REDACTED]") {
-		t.Errorf("dry-run should show 'Bearer [REDACTED]' for vercel, got: %s", output)
+		t.Errorf("dry-run should show 'Bearer [REDACTED]' for replicate, got: %s", output)
 	}
-	if !strings.Contains(output, "images/generations") {
-		t.Errorf("dry-run should show images/generations URL, got: %s", output)
+	if !strings.Contains(output, "models/black-forest-labs/flux-schnell/predictions") {
+		t.Errorf("dry-run should show Replicate predictions URL, got: %s", output)
 	}
 }
 
-// TestGenDryRunVercelProviderPresetNoBaseURL verifies that the Vercel provider
-// preset includes /v1 in the base URL so that the generate endpoint URL is
-// constructed correctly even without an explicit --base-url override.
-// This is a regression test for a 404 bug where the preset was missing /v1.
-func TestGenDryRunVercelProviderPresetNoBaseURL(t *testing.T) {
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+func TestGenDryRunReplicateProviderPresetNoBaseURL(t *testing.T) {
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 	resetGenCmdFlags(t)
 	t.Cleanup(func() { resetGenCmdFlags(t) })
 
 	var buf bytes.Buffer
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
-	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "vercel"})
+	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "replicate"})
 	if err := rootCmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 
 	output := buf.String()
-	if !strings.Contains(output, "ai-gateway.vercel.sh/v1/images/generations") {
-		t.Errorf("dry-run should show full URL with /v1/images/generations from preset (no --base-url), got: %s", output)
+	if !strings.Contains(output, "api.replicate.com/v1/models/black-forest-labs/flux-schnell/predictions") {
+		t.Errorf("dry-run should show full URL with Replicate preset, got: %s", output)
+	}
+}
+
+func TestGenDryRunReplicateRejectsInvalidModelID(t *testing.T) {
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "flux-schnell")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "replicate"})
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Fatal("expected invalid model ID error")
+	}
+	if !strings.Contains(err.Error(), "owner/model") {
+		t.Fatalf("error = %v, want owner/model", err)
 	}
 }
 
@@ -388,6 +528,7 @@ func TestGenWithApiKeyOverride(t *testing.T) {
 // path (not the legacy provider client) to call the API and save output.
 // A mock server mimics an OpenAI-compatible generations endpoint.
 func TestGenCommandAdapterEndToEnd(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetGenCmdFlags(t)
@@ -453,6 +594,165 @@ func TestGenCommandAdapterEndToEnd(t *testing.T) {
 	}
 	if _, err := os.Stat(outPath); err != nil {
 		t.Errorf("expected output file %q: %v", outPath, err)
+	}
+}
+
+func TestGenFallsBackToSimilarModelProviderOnTransientError(t *testing.T) {
+	trustHTTPBaseURLs(t)
+	resetRootCmdFlags(t)
+	resetAuthAddFlags(t)
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+	tmpHome := t.TempDir()
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("POTACO_API_KEY", "")
+	t.Setenv("POTACO_BASE_URL", "")
+	t.Setenv("POTACO_PROVIDER", "")
+	t.Setenv("POTACO_MODEL", "")
+
+	openaiCalls := 0
+	openaiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		openaiCalls++
+		http.Error(w, `{"error":{"message":"rate limited"}}`, http.StatusTooManyRequests)
+	}))
+	defer openaiServer.Close()
+
+	tile := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	var tileBuf bytes.Buffer
+	if err := png.Encode(&tileBuf, tile); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+
+	replicateCalls := 0
+	replicateServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/models/owner/gpt-image-2/predictions":
+			replicateCalls++
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]any{
+				"output": "http://" + r.Host + "/result.png",
+			}); err != nil {
+				t.Fatalf("write prediction: %v", err)
+			}
+		case "/result.png":
+			w.Header().Set("Content-Type", "image/png")
+			if _, err := w.Write(tileBuf.Bytes()); err != nil {
+				t.Fatalf("write image: %v", err)
+			}
+		default:
+			t.Fatalf("unexpected replicate path %q", r.URL.Path)
+		}
+	}))
+	defer replicateServer.Close()
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("auth.New: %v", err)
+	}
+	if err := mgr.AddProvider("openai", "openai", "sk-openai"); err != nil {
+		t.Fatalf("add openai: %v", err)
+	}
+	if err := mgr.SetBaseURL("openai", openaiServer.URL); err != nil {
+		t.Fatalf("set openai base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("set openai model: %v", err)
+	}
+	if err := mgr.AddProvider("replicate", "replicate", "r8-replicate"); err != nil {
+		t.Fatalf("add replicate: %v", err)
+	}
+	if err := mgr.SetBaseURL("replicate", replicateServer.URL+"/v1"); err != nil {
+		t.Fatalf("set replicate base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("replicate", "owner/gpt-image-2"); err != nil {
+		t.Fatalf("set replicate model: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("restore active provider: %v", err)
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "fallback", "--retries", "-1"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("gen fallback: %v\n%s", err, buf.String())
+	}
+
+	if openaiCalls != 1 {
+		t.Fatalf("openai calls = %d, want 1", openaiCalls)
+	}
+	if replicateCalls != 1 {
+		t.Fatalf("replicate calls = %d, want 1", replicateCalls)
+	}
+	if !strings.Contains(buf.String(), "replicate") {
+		t.Fatalf("output should mention fallback provider, got:\n%s", buf.String())
+	}
+	if !strings.Contains(buf.String(), "result.png") {
+		t.Fatalf("output should include fallback result URL, got:\n%s", buf.String())
+	}
+}
+
+func TestGenExplicitProviderDisablesFallback(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetAuthAddFlags(t)
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+	tmpHome := t.TempDir()
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("POTACO_API_KEY", "")
+	t.Setenv("POTACO_BASE_URL", "")
+	t.Setenv("POTACO_PROVIDER", "")
+	t.Setenv("POTACO_MODEL", "")
+
+	openaiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"error":{"message":"rate limited"}}`, http.StatusTooManyRequests)
+	}))
+	defer openaiServer.Close()
+
+	replicateCalls := 0
+	replicateServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		replicateCalls++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer replicateServer.Close()
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("auth.New: %v", err)
+	}
+	if err := mgr.AddProvider("openai", "openai", "sk-openai"); err != nil {
+		t.Fatalf("add openai: %v", err)
+	}
+	if err := mgr.SetBaseURL("openai", openaiServer.URL); err != nil {
+		t.Fatalf("set openai base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("set openai model: %v", err)
+	}
+	if err := mgr.AddProvider("replicate", "replicate", "r8-replicate"); err != nil {
+		t.Fatalf("add replicate: %v", err)
+	}
+	if err := mgr.SetBaseURL("replicate", replicateServer.URL+"/v1"); err != nil {
+		t.Fatalf("set replicate base URL: %v", err)
+	}
+	if err := mgr.SetActiveProvider("replicate", "owner/gpt-image-2"); err != nil {
+		t.Fatalf("set replicate model: %v", err)
+	}
+	if err := mgr.SetActiveProvider("openai", "gpt-image-2"); err != nil {
+		t.Fatalf("restore active provider: %v", err)
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "fallback", "--provider", "openai", "--retries", "-1"})
+	err = rootCmd.Execute()
+	if err == nil {
+		t.Fatal("gen should fail without fallback when --provider is explicit")
+	}
+	if replicateCalls != 0 {
+		t.Fatalf("replicate calls = %d, want 0", replicateCalls)
 	}
 }
 

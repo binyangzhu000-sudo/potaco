@@ -213,8 +213,8 @@ YAML
 	if loaded.SchemaVersion != config.CurrentSchemaVersion {
 		t.Fatalf("SchemaVersion = %d, want %d", loaded.SchemaVersion, config.CurrentSchemaVersion)
 	}
-	if got := loaded.Providers["custom"].Type; got != "openai-compatible" {
-		t.Fatalf("custom Type = %q, want openai-compatible", got)
+	if got := loaded.Providers["custom"].Type; got != "openai" {
+		t.Fatalf("custom Type = %q, want openai", got)
 	}
 	backups, err := filepath.Glob(configPath + ".bak-*")
 	if err != nil {

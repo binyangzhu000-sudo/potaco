@@ -47,7 +47,7 @@ func init() {
 	authAddCmd.Flags().Bool("force", false, "skip provider verification")
 	authAddCmd.Flags().String("model", "", "override the default model for this provider")
 	authAddCmd.Flags().String("base-url", "", "override API base URL for verification")
-	authAddCmd.Flags().String("type", "", "provider adapter type (openai, fal, vercel, openai-compatible)")
+	authAddCmd.Flags().String("type", "", "provider adapter type (openai, fal, replicate)")
 
 	authCmd.AddCommand(authAddCmd)
 	authCmd.AddCommand(authRemoveCmd)
@@ -98,9 +98,18 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return configError(err)
 	}
-	adapterType := config.AdapterType(providerType)
+	adapterType := config.AdapterTypeForProvider(providerName, providerType)
 	if baseURL == "" && !authAddRequiresBaseURL(providerName, providerType) {
 		baseURL = resolveBaseURL(cmd, providerName, cfg)
+	}
+	if baseURL != "" {
+		baseURL, err = config.NormalizeBaseURL(baseURL)
+		if err != nil {
+			return configUserErr("Invalid base URL.", "Use a full http:// or https:// URL.", err)
+		}
+		if err := confirmAuthAddBaseURLSafety(baseURL); err != nil {
+			return err
+		}
 	}
 
 	if apiKey == "" {
@@ -121,29 +130,26 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 			return configError(fmt.Errorf("create adapter: %w", err))
 		}
 		if err := ad.Verify(context.Background()); err != nil {
-			return apiError(fmt.Errorf("verification failed: %w\nUse --force to add anyway", err))
-		}
-	}
-
-	if err := mgr.AddProvider(providerName, providerType, apiKey); err != nil {
-		return configError(fmt.Errorf("add provider: %w", err))
-	}
-
-	if shouldPersistAuthBaseURL(cmd, providerType, baseURL) {
-		if err := mgr.SetBaseURL(providerName, baseURL); err != nil {
-			return configError(fmt.Errorf("set base URL: %w", err))
+			return apiUserErr("Verification failed.", "Use --force to add anyway.", fmt.Errorf("verification failed: %w", err))
 		}
 	}
 
 	model, _ := cmd.Flags().GetString("model")
-	if model != "" {
-		if err := mgr.SetActiveProvider(providerName, model); err != nil {
-			return configError(fmt.Errorf("set model: %w", err))
-		}
+	persistedBaseURL := ""
+	if authAddRequiresBaseURL(providerName, providerType) || cmd.Flags().Changed("base-url") || os.Getenv("POTACO_BASE_URL") != "" {
+		persistedBaseURL = baseURL
+	}
+	if err := mgr.AddProviderSetup(auth.ProviderSetup{
+		ProviderName: providerName,
+		ProviderType: providerType,
+		APIKey:       apiKey,
+		BaseURL:      persistedBaseURL,
+		ModelID:      model,
+	}); err != nil {
+		return configError(fmt.Errorf("add provider: %w", err))
 	}
 
-	fmt.Fprintf(cmd.OutOrStdout(), "Provider '%s' added successfully.\n", providerName)
-	fmt.Fprintf(cmd.OutOrStdout(), "Use 'potaco use %s' to switch to it.\n", providerName)
+	renderSuccessf(cmd.OutOrStdout(), "Provider '%s' added successfully. Use 'potaco use %s' to switch to it.", displayProviderName(providerName), providerName)
 	return nil
 }
 
@@ -180,7 +186,7 @@ func runAuthRemove(cmd *cobra.Command, args []string) error {
 		if err := mgr.Remove(providerName); err != nil {
 			return configError(fmt.Errorf("remove provider: %w", err))
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Provider '%s' removed.\n", providerName)
+		renderSuccessf(cmd.OutOrStdout(), "Provider '%s' removed.", displayProviderName(providerName))
 		return nil
 	}
 
@@ -237,17 +243,17 @@ func runAuthList(cmd *cobra.Command, args []string) error {
 		fmt.Fprintln(out, titleStyle.Render("Connected providers:"))
 		fmt.Fprintln(out)
 		for _, p := range providers {
-			name := p.Name
+			name := displayProviderName(p.Name)
 			if p.IsActive {
-				name = activeStyle.Render(p.Name + " (active)")
+				name = activeStyle.Render(name + " (active)")
 			}
 			keyStatus := keyOkStyle.Render("configured")
 			if !p.HasKey {
 				keyStatus = keyMissingStyle.Render("missing")
 			}
-			fmt.Fprintf(out, "  %s  %s  key: %s\n", name, p.Model, keyStatus)
+			fmt.Fprintf(out, "  %s  %s  key: %s\n", name, safeTerminalText(p.Model), keyStatus)
 			if p.BaseURL != "" {
-				fmt.Fprintf(out, "    base_url: %s\n", p.BaseURL)
+				fmt.Fprintf(out, "    base_url: %s\n", safeTerminalText(p.BaseURL))
 			}
 		}
 		return nil
@@ -264,9 +270,9 @@ func runAuthList(cmd *cobra.Command, args []string) error {
 		if p.HasKey {
 			keyStatus = "configured"
 		}
-		fmt.Fprintf(out, "  %s\t%s\tkey: %s%s\n", p.Name, p.Model, keyStatus, active)
+		fmt.Fprintf(out, "  %s\t%s\tkey: %s%s\n", displayProviderName(p.Name), safeTerminalText(p.Model), keyStatus, active)
 		if p.BaseURL != "" {
-			fmt.Fprintf(out, "    base_url: %s\n", p.BaseURL)
+			fmt.Fprintf(out, "    base_url: %s\n", safeTerminalText(p.BaseURL))
 		}
 	}
 	return nil

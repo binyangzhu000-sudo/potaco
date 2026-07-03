@@ -20,6 +20,7 @@ import (
 )
 
 func TestGenUsesConfiguredProviderTypeAndProviderKey(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetGenCmdFlags(t)
@@ -90,6 +91,7 @@ func TestGenUsesConfiguredProviderTypeAndProviderKey(t *testing.T) {
 }
 
 func TestGenUsesSelectedProviderModelWhenProviderOverrideHasNoModelOverride(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetGenCmdFlags(t)
 	t.Cleanup(func() { resetGenCmdFlags(t) })
@@ -148,7 +150,8 @@ func TestGenUsesSelectedProviderModelWhenProviderOverrideHasNoModelOverride(t *t
 	}
 }
 
-func TestModelsListConfiguredOpenAICompatibleProvider(t *testing.T) {
+func TestModelsListConfiguredOpenAIProviderAlias(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("POTACO_API_KEY", "")
 	t.Setenv("POTACO_BASE_URL", "")
@@ -160,11 +163,19 @@ func TestModelsListConfiguredOpenAICompatibleProvider(t *testing.T) {
 
 	var gotAuth string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotAuth = r.Header.Get("Authorization")
+		if r.URL.Path == "/v1/models" {
+			gotAuth = r.Header.Get("Authorization")
+		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
 			"data": []map[string]any{
-				{"id": "openrouter/image-model", "owned_by": "openrouter"},
+				{
+					"id":       "openrouter/image-model",
+					"owned_by": "openrouter",
+					"architecture": map[string]any{
+						"output_modalities": []string{"image"},
+					},
+				},
 			},
 		})
 	}))
@@ -208,7 +219,7 @@ func addOpenAICompatibleProvider(t *testing.T, baseURL string) *auth.AuthManager
 	openaiConfig.Model = "gpt-image-2"
 	cfg.Providers["openai"] = openaiConfig
 	openrouterConfig := cfg.Providers["openrouter"]
-	openrouterConfig.Type = "openai-compatible"
+	openrouterConfig.Type = "openai"
 	openrouterConfig.BaseURL = baseURL
 	cfg.Providers["openrouter"] = openrouterConfig
 	cfg.ActiveProvider = "openai"

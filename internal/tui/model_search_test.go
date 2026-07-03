@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/ncxton/potaco/internal/adapter"
 )
@@ -15,9 +15,15 @@ func TestSearchModelViewIncludesStyledTitleAndBadgeText(t *testing.T) {
 	}
 	m := newSearchModel("openai", models)
 
-	view := m.View()
+	view := m.View().Content
 	if !strings.Contains(view, "Select a model for openai") {
 		t.Fatalf("view missing title:\n%s", view)
+	}
+	if strings.Contains(view, "> Type to search") {
+		t.Fatalf("search filter should not show picker marker:\n%s", view)
+	}
+	if !strings.Contains(view, " ") || strings.Contains(view, "> gpt-image-1") {
+		t.Fatalf("model list should use Nerd Font picker cursor:\n%s", view)
 	}
 	if strings.Contains(view, "[edit]") {
 		t.Fatalf("view should not show discovered edit badge:\n%s", view)
@@ -50,7 +56,7 @@ func TestSearchFilterByID(t *testing.T) {
 		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("gpt")
+	m.query = "gpt"
 
 	m.applyFilter()
 
@@ -69,7 +75,7 @@ func TestSearchFilterByDisplayName(t *testing.T) {
 		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("flux")
+	m.query = "flux"
 
 	m.applyFilter()
 
@@ -87,7 +93,7 @@ func TestSearchFilterCaseInsensitive(t *testing.T) {
 		{ID: "flux-pro", DisplayName: "Flux Pro"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("gpt")
+	m.query = "gpt"
 
 	m.applyFilter()
 
@@ -102,7 +108,7 @@ func TestSearchFilterEmptyShowsAll(t *testing.T) {
 		{ID: "flux-pro", DisplayName: "Flux Pro"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("")
+	m.query = ""
 
 	m.applyFilter()
 
@@ -116,12 +122,15 @@ func TestSearchFilterNoMatch(t *testing.T) {
 		{ID: "gpt-image-2", DisplayName: "GPT Image 2"},
 	}
 	m := newSearchModel("openai", models)
-	m.query.SetValue("xyz123")
+	m.query = "xyz123"
 
 	m.applyFilter()
 
 	if len(m.filtered) != 0 {
 		t.Errorf("expected 0 filtered models, got %d", len(m.filtered))
+	}
+	if !strings.Contains(m.View().Content, "Custom") {
+		t.Fatal("custom option should remain visible when no discovered model matches")
 	}
 }
 
@@ -135,12 +144,12 @@ func TestSearchCursorClampsToFiltered(t *testing.T) {
 	m.cursor = 2 // at last item
 
 	// Filter to only 1 item
-	m.query.SetValue("schnell")
+	m.query = "schnell"
 	m.applyFilter()
 
-	// applyFilter calls clampCursor internally, so cursor should be 0
-	if m.cursor != 0 {
-		t.Errorf("expected cursor clamped to 0, got %d", m.cursor)
+	// applyFilter clamps to the last visible option, which is Custom.
+	if m.cursor != 1 {
+		t.Errorf("expected cursor clamped to Custom at 1, got %d", m.cursor)
 	}
 }
 
@@ -150,7 +159,7 @@ func TestSearchEscQuits(t *testing.T) {
 	}
 	m := newSearchModel("openai", models)
 
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEsc}))
 
 	if !m.quitted {
 		t.Error("expected quitted=true after Esc")
@@ -167,7 +176,7 @@ func TestSearchEnterSelects(t *testing.T) {
 	}
 	m := newSearchModel("openai", models)
 
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}))
 
 	if cmd == nil {
 		t.Error("expected non-nil cmd (tea.Quit)")
@@ -187,17 +196,81 @@ func TestSearchArrowDownMovesCursor(t *testing.T) {
 		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
 	}
 	m := newSearchModel("openai", models)
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if m.cursor != 1 {
 		t.Errorf("expected cursor at 1, got %d", m.cursor)
 	}
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if m.cursor != 2 {
 		t.Errorf("expected cursor at 2, got %d", m.cursor)
 	}
-	// Wrap at bottom
-	m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
+	if m.cursor != 3 {
+		t.Errorf("expected cursor at Custom row 3, got %d", m.cursor)
+	}
+	// Wrap after Custom.
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
 	if m.cursor != 0 {
 		t.Errorf("expected cursor to wrap to 0, got %d", m.cursor)
+	}
+}
+
+func TestSearchKeyboardFilteringAndNavigationWithBubbleTeaV2(t *testing.T) {
+	models := []adapter.Model{
+		{ID: "gpt-image-2", DisplayName: "GPT Image 2"},
+		{ID: "flux-pro", DisplayName: "Flux Pro"},
+		{ID: "flux-schnell", DisplayName: "Flux Schnell"},
+	}
+	m := newSearchModel("openai", models)
+
+	m.Update(tea.KeyPressMsg(tea.Key{Text: "flux", Code: tea.KeyExtended}))
+	if m.query != "flux" {
+		t.Fatalf("query = %q, want flux", m.query)
+	}
+	if len(m.filtered) != 2 {
+		t.Fatalf("filtered length = %d, want 2", len(m.filtered))
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: 'n', Mod: tea.ModCtrl}))
+	if m.cursor != 1 {
+		t.Fatalf("ctrl+n cursor = %d, want 1", m.cursor)
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: 'j', Mod: tea.ModCtrl}))
+	if m.cursor != 2 {
+		t.Fatalf("ctrl+j should move cursor to custom row 2, got %d", m.cursor)
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyUp}))
+	if m.cursor != 1 {
+		t.Fatalf("up should wrap cursor to 1, got %d", m.cursor)
+	}
+
+	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyBackspace}))
+	if m.query != "flu" {
+		t.Fatalf("backspace query = %q, want flu", m.query)
+	}
+}
+
+func TestSearchHandlesPasteAndShowsCursor(t *testing.T) {
+	models := []adapter.Model{
+		{ID: "gpt-image-2", DisplayName: "GPT Image 2"},
+		{ID: "flux-pro", DisplayName: "Flux Pro"},
+	}
+	m := newSearchModel("openai", models)
+
+	m.Update(tea.PasteMsg{Content: "flux"})
+
+	if m.query != "flux" {
+		t.Fatalf("query = %q, want pasted filter", m.query)
+	}
+	if len(m.filtered) != 1 || m.filtered[0].ID != "flux-pro" {
+		t.Fatalf("filtered = %#v, want only flux-pro", m.filtered)
+	}
+	if m.View().Cursor == nil {
+		t.Fatal("search view should expose a cursor")
+	}
+	if !m.View().AltScreen {
+		t.Fatal("search view should use alternate screen")
 	}
 }

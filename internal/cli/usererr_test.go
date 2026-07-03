@@ -55,14 +55,20 @@ func TestRenderUserErrorNoHint(t *testing.T) {
 	var buf bytes.Buffer
 	renderUserError(&buf, ue)
 	output := buf.String()
-	if !strings.Contains(output, "Error:") {
-		t.Errorf("should contain 'Error:', got: %q", output)
+	if strings.Contains(output, "Error:") {
+		t.Errorf("should not contain type prefix, got: %q", output)
+	}
+	if strings.Contains(output, "Hint:") {
+		t.Errorf("should not render a separate hint line, got: %q", output)
+	}
+	if !strings.Contains(output, "") {
+		t.Errorf("should contain cancel/error icon, got: %q", output)
 	}
 	if !strings.Contains(output, "Something went wrong.") {
 		t.Errorf("should contain message, got: %q", output)
 	}
-	if strings.Contains(output, "Hint:") {
-		t.Errorf("should not contain Hint when empty, got: %q", output)
+	if got := strings.Count(strings.TrimSpace(output), "\n"); got != 0 {
+		t.Errorf("should render exactly one message line, got: %q", output)
 	}
 }
 
@@ -71,17 +77,70 @@ func TestRenderUserErrorWithHint(t *testing.T) {
 	var buf bytes.Buffer
 	renderUserError(&buf, ue)
 	output := buf.String()
-	if !strings.Contains(output, "Error:") {
-		t.Errorf("should contain 'Error:', got: %q", output)
+	if strings.Contains(output, "Error:") || strings.Contains(output, "Hint:") {
+		t.Errorf("should not contain type prefixes, got: %q", output)
 	}
 	if !strings.Contains(output, "API failed.") {
 		t.Errorf("should contain message, got: %q", output)
 	}
-	if !strings.Contains(output, "Hint:") {
-		t.Errorf("should contain 'Hint:', got: %q", output)
-	}
 	if !strings.Contains(output, "Check your key.") {
 		t.Errorf("should contain hint text, got: %q", output)
+	}
+	if got := strings.Count(strings.TrimSpace(output), "\n"); got != 0 {
+		t.Errorf("should render exactly one message line, got: %q", output)
+	}
+}
+
+func TestRenderUserErrorColoredColorsWholeLine(t *testing.T) {
+	ue := &UserError{Category: CatConfig, Message: "base URL is required"}
+	var buf bytes.Buffer
+	renderUserErrorColored(&buf, ue)
+
+	want := "\x1b[38;5;203m base URL is required\x1b[m\n"
+	if buf.String() != want {
+		t.Fatalf("colored error = %q, want %q", buf.String(), want)
+	}
+}
+
+func TestRenderColoredStatusLinesUseTypeColors(t *testing.T) {
+	tests := []struct {
+		name   string
+		want   string
+		render func(*bytes.Buffer)
+	}{
+		{name: "error", want: "\x1b[38;5;203m" + iconError + " message", render: func(buf *bytes.Buffer) { renderColoredStatusLine(buf, errStyle, iconError, "message") }},
+		{name: "warning", want: "\x1b[33m" + iconWarning + " message", render: func(buf *bytes.Buffer) { renderColoredStatusLine(buf, warnStyle, iconWarning, "message") }},
+		{name: "success", want: "\x1b[38;5;42m" + iconSuccess + " message", render: func(buf *bytes.Buffer) { renderColoredStatusLine(buf, successStyle, iconSuccess, "message") }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			tc.render(&buf)
+			if !strings.Contains(buf.String(), tc.want) {
+				t.Fatalf("colored status = %q, want %q", buf.String(), tc.want)
+			}
+		})
+	}
+}
+
+func TestRenderStatusLineStripsTerminalControls(t *testing.T) {
+	var buf bytes.Buffer
+	renderColoredStatusLine(&buf, errStyle, iconError, "bad\x1b[0m\n\x1b]0;title\aok")
+
+	want := "\x1b[38;5;203m bad ok\x1b[m\n"
+	if buf.String() != want {
+		t.Fatalf("colored status = %q, want %q", buf.String(), want)
+	}
+}
+
+func TestRenderUserErrorStripsTerminalControlsWithoutTTY(t *testing.T) {
+	ue := &UserError{Category: CatConfig, Message: "bad\x1b[0m\nok"}
+	var buf bytes.Buffer
+
+	renderUserError(&buf, ue)
+
+	if got := buf.String(); got != " bad ok\n" {
+		t.Fatalf("plain error = %q, want sanitized one-line error", got)
 	}
 }
 

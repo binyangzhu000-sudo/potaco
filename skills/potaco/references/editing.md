@@ -80,13 +80,12 @@ The expanded canvas is checked against a pixel budget. If the expanded dimension
 
 **Dry run output**: mode is `"outpaint"` with the parsed extend config shown.
 
-## Edit with Vercel provider
+## Edit with Replicate provider
 
-The Vercel AI Gateway does not support image editing. If the active provider is `vercel`, the edit command returns:
+Replicate edit inputs are model-specific, so Potaco does not expose editing through the `replicate` provider. If the active provider is `replicate`, the edit command returns:
 
 ```
-Error: Image editing is not supported by the Vercel AI Gateway provider.
-Hint: Use 'potaco use' to switch to a provider that supports editing.
+ Image editing is not supported by the 'replicate' provider. Use 'potaco use' to switch to a provider that supports editing.
 ```
 
 Switch to a provider that supports editing:

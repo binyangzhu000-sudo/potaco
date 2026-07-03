@@ -23,6 +23,8 @@ type resolvedConfig struct {
 	Model        string
 	BaseURL      string
 	ModelCanEdit bool
+	Parameters   config.ModelParameters
+	Fallbacks    []*resolvedConfig
 }
 
 // resolveAdapterForCommand resolves the active provider, credential, and
@@ -62,8 +64,12 @@ func resolveAdapterForCommand(cmd *cobra.Command) (*resolvedConfig, error) {
 	}
 	model := resolveModel(cmd, cfg, providerName)
 	providerType := config.ResolveProviderType(providerName, pc)
-	adapterType := config.AdapterType(providerType)
+	adapterType := config.AdapterTypeForProvider(providerName, providerType)
 	baseURL := resolveBaseURL(cmd, providerName, cfg)
+	baseURL, err = validateRuntimeBaseURL(baseURL)
+	if err != nil {
+		return nil, err
+	}
 
 	retries, timeout, err := resolveRetriesTimeout(cmd, cfg, providerName)
 	if err != nil {
@@ -95,13 +101,16 @@ func resolveAdapterForCommand(cmd *cobra.Command) (*resolvedConfig, error) {
 		)
 	}
 
-	return &resolvedConfig{
+	resolved := &resolvedConfig{
 		Adapter:      ad,
 		ProviderName: providerName,
 		Model:        model,
 		BaseURL:      baseURL,
 		ModelCanEdit: modelEditCapable(cfg, providerName, model),
-	}, nil
+		Parameters:   modelParameters(cfg, providerName, model),
+	}
+	resolved.Fallbacks = resolveFallbackProviders(cmd, mgr, cfg, resolved)
+	return resolved, nil
 }
 
 func resolveProvider(cmd *cobra.Command, mgr *auth.AuthManager) (string, error) {
@@ -193,6 +202,21 @@ func modelEditCapable(cfg *config.MultiProviderConfig, providerName, model strin
 	}
 	mc, ok := pc.Models[model]
 	return ok && mc.Edit
+}
+
+func modelParameters(cfg *config.MultiProviderConfig, providerName, model string) config.ModelParameters {
+	if cfg == nil || model == "" {
+		return config.DefaultModelParameters()
+	}
+	pc, ok := cfg.Providers[providerName]
+	if !ok {
+		return config.DefaultModelParameters()
+	}
+	mc, ok := pc.Models[model]
+	if !ok {
+		return config.DefaultModelParameters()
+	}
+	return mc.Parameters.WithDefaults()
 }
 
 func resolveRetriesTimeout(cmd *cobra.Command, cfg *config.MultiProviderConfig, providerName string) (int, time.Duration, error) {

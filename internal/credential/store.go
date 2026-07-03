@@ -111,6 +111,12 @@ func (s *CredentialStore) Set(provider, apiKey string) error {
 	return s.save()
 }
 
+// SetCredential restores a complete credential record for the named provider.
+func (s *CredentialStore) SetCredential(provider string, cred ProviderCredential) error {
+	s.data.Providers[provider] = cred
+	return s.save()
+}
+
 // Remove deletes the named provider from the credential store and persists.
 func (s *CredentialStore) Remove(provider string) error {
 	if _, ok := s.data.Providers[provider]; !ok {

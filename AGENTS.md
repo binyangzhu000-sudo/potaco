@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Potaco is a Go CLI for image generation and editing via multi-provider adapters (OpenAI, fal, Vercel AI Gateway, and custom OpenAI-compatible endpoints) with encrypted credential storage and interactive TUI flows.
+Potaco is a Go CLI for image generation and editing via multi-provider adapters (OpenAI, fal, Replicate, and custom OpenAI-compatible endpoints) with encrypted credential storage and interactive TUI flows.
 
 ## Project Structure
 
@@ -10,8 +10,9 @@ models` or `potaco config set model <model>`. Generation is assumed available fo
 the selected model. Edit capability is user-configured per model with
 `potaco config set model.edit true` or
 `potaco config set providers.<name>.models.<model>.edit true`; do not infer it
-from provider discovery. The `custom` provider has no preset and requires a
-user-supplied base URL.
+from provider discovery. Generation/edit parameters are user-configured per model with `potaco config set model.parameters.<name> <value>` or `potaco config set providers.<name>.models.<model>.parameters.<name> <value>`.
+Generation/edit may fall back across configured providers with the same or similar model ID only when provider/API key/base URL are not explicitly overridden by flags or environment.
+The `custom` provider has no preset and requires a user-supplied base URL.
 
 Layered monolith dependency graph:
 
@@ -19,7 +20,7 @@ Layered monolith dependency graph:
 cli --> adapter, auth, config, credential, tui, image
 tui  --> adapter, auth
 auth --> config, credential
-adapter/openai|fal|vercel|custom --> adapter (parent), config
+adapter/openai|fal|replicate|custom --> adapter (parent), config
 config, credential, image --> (no internal deps)
 ```
 
@@ -68,21 +69,23 @@ Config file lives at `~/.potaco/config.yaml`. Update check cache lives at `~/.po
 POTACO_BASE_URL=https://api.openai.com POTACO_API_KEY=sk-test \
   ./potaco gen --prompt "a cat" --dry-run
 ```
+`potaco config show` prints the raw `config.yaml` contents without formatting or migration.
 
 Provider credentials are managed via `auth add`:
 ```
 ./potaco auth add openai --api-key sk-...   # Connect a provider
 ./potaco auth list                          # List connected providers
 ./potaco use openai                         # Switch active provider
-./potaco models                             # Discover available models (interactive)
+./potaco models                             # Discover available models (interactive, includes Custom)
 ./potaco status                             # Show current provider/model status
+./potaco stats --non-interactive             # Show local command analytics
 ```
 
 ## Coding Style & Naming Conventions
 
 - Go 1.26, pure Go only (no CGO).
 - Standard `gofmt` formatting. Run `gofmt -l .` before committing; fix any flagged files.
-- Key dependencies: `spf13/cobra` (CLI), `charmbracelet/huh` (TUI forms), `charm.land/lipgloss/v2` (styling), `golang.org/x/image` (WebP decode), `golang.org/x/term` (TTY detection), `gopkg.in/yaml.v3` (config).
+- Key dependencies: `spf13/cobra` (CLI), `github.com/charmbracelet/bubbletea` (hand-crafted TUI programs), `charm.land/lipgloss/v2` (styling), `golang.org/x/image` (WebP decode), `golang.org/x/term` (TTY detection), `gopkg.in/yaml.v3` (config).
 - Internal image package is imported as `img` in CLI files to avoid collision with stdlib `image`.
 - No panics in library code. Use `fmt.Errorf` with `%w` for error wrapping.
 - Keep files focused: one responsibility per file, one subcommand per file in `cli/`.
@@ -98,7 +101,7 @@ Provider credentials are managed via `auth add`:
 - Adapter tests use `httptest.Server` mocks and override `Adapter.backoff` and `Adapter.sleep` (via `SetBackoff`/`SetSleep`) to 1ms for fast retry tests.
 - Credential tests verify encrypt/decrypt roundtrips with test keys and temp directories.
 - Image tests use `t.TempDir()` for temp files and `bytes.Buffer` for in-memory roundtrips.
-- TUI tests are minimal (smoke tests) since interactive forms require a TTY.
+- TUI tests are minimal (smoke tests) since interactive prompts require a TTY.
 
 ## Commit & Pull Request Guidelines
 
@@ -137,6 +140,7 @@ Subject line is lowercase, no period. Use `feat(scope):` for new features, `fix(
 ### Input Validation
 
 - Normalize user-supplied URLs (trim trailing slashes) before joining with path segments to avoid double-slash endpoints.
+- Validate provider base URLs before model discovery or verification. Unencrypted `http://` base URLs require an explicit interactive trust confirmation; non-interactive commands should reject them.
 - Validate file size and dimensions before decoding user-supplied image files to prevent OOM. Use shared budget checks (`maxImageFileBytes`, `validateImageDimensionsFromBytes`) for every image input path.
 - Do not write multiple binary blobs to stdout in sequence. Reject combinations of flags that would produce undecodable output early with a `UserError`.
 - When an interactive picker returns a zero-value result on cancel, the caller must check for it and return early. Do not let a cancelled selection flow through to downstream operations.

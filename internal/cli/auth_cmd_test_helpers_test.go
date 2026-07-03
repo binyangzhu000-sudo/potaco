@@ -32,3 +32,15 @@ func resetAuthAddFlags(t *testing.T) {
 		flag.Changed = false
 	}
 }
+
+func trustHTTPBaseURLs(t *testing.T) {
+	t.Helper()
+	oldIsInteractive := authAddIsInteractive
+	oldConfirmAction := authAddConfirmAction
+	t.Cleanup(func() {
+		authAddIsInteractive = oldIsInteractive
+		authAddConfirmAction = oldConfirmAction
+	})
+	authAddIsInteractive = func() bool { return true }
+	authAddConfirmAction = func(string) (bool, error) { return true, nil }
+}

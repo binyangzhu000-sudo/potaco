@@ -46,7 +46,7 @@ Do not enter credentials yourself unless the user explicitly asks you to start a
 ```sh
 potaco auth add openai
 potaco auth add custom
-potaco auth add openrouter --type openai-compatible --base-url https://openrouter.ai/api/v1
+potaco auth add openrouter --type openai --base-url https://openrouter.ai/api/v1
 potaco auth add staging-openai --type openai --base-url https://proxy.example/v1
 potaco auth list
 potaco auth list --json
@@ -57,7 +57,7 @@ potaco status
 potaco status --json
 ```
 
-Built-in names (`openai`, `fal`, `vercel`) use preset base URLs. Any other auth name, including aliases using `--type openai`, `--type fal`, or `--type vercel`, must include `--base-url` or have `base_url` in config.
+Built-in names (`openai`, `fal`, `replicate`) use preset base URLs. Any other auth name, including aliases using `--type openai`, `--type fal`, or `--type replicate`, must include `--base-url` or have `base_url` in config.
 
 ## Generate
 
@@ -80,9 +80,9 @@ potaco edit --prompt "extend the landscape" --image photo.png --extend right=256
 potaco edit --prompt "test edit" --image input.png --dry-run
 ```
 
-Vercel does not support editing.
+Replicate does not support editing through Potaco because edit inputs are model-specific.
 
-## Models and info
+## Models
 
 ```sh
 potaco models
@@ -91,8 +91,6 @@ potaco models list openai
 potaco models openai
 potaco models --json
 potaco models list --json
-potaco info image.png
-potaco info image.png --json
 ```
 
 Interactive `models` persists selection. `models list` only displays. In non-interactive mode, `models` behaves like `models list`.

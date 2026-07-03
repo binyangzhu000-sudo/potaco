@@ -44,7 +44,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 	}
 
 	if !force && Version != "unknown" && Version == latest {
-		fmt.Fprintf(cmd.OutOrStdout(), "Already up to date (%s).\n", Version)
+		renderSuccessf(cmd.OutOrStdout(), "Already up to date (%s).", Version)
 		return nil
 	}
 
@@ -56,7 +56,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	fmt.Fprintf(cmd.OutOrStdout(), "Update complete.\n")
+	renderSuccess(cmd.OutOrStdout(), "Update complete.")
 	return nil
 }
 

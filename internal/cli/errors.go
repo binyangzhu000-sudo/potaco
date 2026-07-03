@@ -41,11 +41,6 @@ func configError(err error) error {
 	return &UserError{Category: CatConfig, Message: err.Error(), Raw: err}
 }
 
-// apiError wraps an error so Execute() exits with the API exit code (3).
-func apiError(err error) error {
-	return &UserError{Category: CatAPI, Message: err.Error(), Raw: err}
-}
-
 // imageError wraps an error so Execute() exits with the image exit code (4).
 func imageError(err error) error {
 	return &UserError{Category: CatImage, Message: err.Error(), Raw: err}

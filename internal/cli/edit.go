@@ -1,13 +1,12 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"time"
 
-	"github.com/ncxton/potaco/internal/adapter"
 	img "github.com/ncxton/potaco/internal/image"
+	"github.com/ncxton/potaco/internal/stats"
 	"github.com/spf13/cobra"
 )
 
@@ -32,9 +31,9 @@ func init() {
 
 	// Shared flags from gen
 	editCmd.Flags().String("model", "", "model to use")
-	editCmd.Flags().String("size", "1024x1024", "image dimensions (WxH)")
-	editCmd.Flags().Int("n", 1, "number of images to generate")
-	editCmd.Flags().String("response-format", "b64_json", "response format (url or b64_json)")
+	editCmd.Flags().String("size", "", "override configured image dimensions (WxH)")
+	editCmd.Flags().Int("n", 0, "override configured number of images")
+	editCmd.Flags().String("response-format", "", "override configured response format (url or b64_json)")
 
 	// Output flags
 	editCmd.Flags().StringP("output", "o", "", "output file path")
@@ -42,7 +41,7 @@ func init() {
 	editCmd.Flags().Bool("stdout", false, "pipe raw image bytes to stdout")
 
 	// Provider override flags
-	editCmd.Flags().String("provider", "", "provider preset (openai, fal, vercel)")
+	editCmd.Flags().String("provider", "", "provider preset (openai, fal, replicate)")
 	editCmd.Flags().String("base-url", "", "override API base URL")
 	editCmd.Flags().String("api-key", "", "override API key")
 	editCmd.Flags().Int("retries", 0, "max retry attempts")
@@ -54,7 +53,18 @@ func init() {
 	rootCmd.AddCommand(editCmd)
 }
 
-func runEdit(cmd *cobra.Command, args []string) error {
+func runEdit(cmd *cobra.Command, args []string) (err error) {
+	start := time.Now()
+	event := stats.Event{Command: cmd.CommandPath(), Operation: "edit"}
+	defer func() {
+		event.DurationMS = time.Since(start).Milliseconds()
+		event.Success = err == nil
+		if err != nil {
+			event.Error = err.Error()
+		}
+		recordStatsEvent(event)
+	}()
+
 	prompt := flagString(cmd, "prompt")
 	if prompt == "" {
 		return configUserErr("A prompt is required.", "Use 'potaco edit --prompt \"your description\"'.", fmt.Errorf("prompt cannot be empty"))
@@ -85,6 +95,10 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	model := resolved.Model
+	event.Provider = resolved.ProviderName
+	event.Model = model
+	event.DryRun = flagBool(cmd, "dry-run")
+	params := editParametersFromFlags(cmd, resolved.Parameters)
 
 	if !resolved.Adapter.SupportsEdit() {
 		return apiUserErr(
@@ -106,8 +120,9 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	maskPath := ""
 
 	if dryRun {
+		warnUnsupportedEditParameters(cmd, resolved.Adapter.Name(), params)
 		authHeader := resolved.Adapter.AuthHeader("[REDACTED]")
-		return printEditDryRun(cmd, resolved.BaseURL, resolved.Adapter.Name(), authHeader, prompt, model, imagePath, cmd.Flags())
+		return printEditDryRun(cmd, resolved.BaseURL, resolved.Adapter.Name(), authHeader, prompt, model, imagePath, params, cmd.Flags())
 	}
 
 	cleanup := noopCleanup
@@ -121,7 +136,7 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	// the source image. Use the actual canvas size so the API produces an
 	// output matching the extended area, rather than the --size default
 	// which would crop or resize away the new pixels.
-	size := flagString(cmd, "size")
+	extendedSize := ""
 	extendFlag, _ := cmd.Flags().GetString("extend")
 	if extendFlag != "" {
 		canvas, _, err := img.ReadImage(editImagePath)
@@ -133,25 +148,17 @@ func runEdit(cmd *cobra.Command, args []string) error {
 			)
 		}
 		bounds := canvas.Bounds()
-		size = fmt.Sprintf("%dx%d", bounds.Dx(), bounds.Dy())
+		extendedSize = fmt.Sprintf("%dx%d", bounds.Dx(), bounds.Dy())
 	}
 
-	req := adapter.EditRequest{
-		Prompt:         prompt,
-		Model:          model,
-		N:              flagInt(cmd, "n"),
-		Size:           size,
-		ResponseFormat: flagString(cmd, "response-format"),
-		ImagePath:      editImagePath,
-		MaskPath:       maskPath,
-	}
-
-	sp := startSpinner(cmd, "Editing image...")
-	start := time.Now()
-	ctx := context.Background()
-	resp, err := resolved.Adapter.Edit(ctx, req)
-	sp.stop()
-	elapsed := time.Since(start)
+	requestStart := time.Now()
+	result, err := editWithFallback(cmd, resolved, editInput{
+		prompt:       prompt,
+		imagePath:    editImagePath,
+		maskPath:     maskPath,
+		extendedSize: extendedSize,
+	})
+	elapsed := time.Since(requestStart)
 	if err != nil {
 		return apiUserErr(
 			"Image editing failed.",
@@ -159,6 +166,12 @@ func runEdit(cmd *cobra.Command, args []string) error {
 			fmt.Errorf("edit: %w", err),
 		)
 	}
+	resp := result.response
+	model = result.provider.Model
+	req := result.request
+	event.Provider = result.provider.ProviderName
+	event.Model = model
+	event.Outputs = len(resp.Data)
 
 	if err := processAndOutput(cmd, outputContext{
 		resp:  resp,

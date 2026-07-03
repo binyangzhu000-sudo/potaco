@@ -27,16 +27,15 @@ Friendly errors print to stderr/TTY. Raw `UserError` details append to `~/.potac
 #### "No active provider configured"
 
 ```
-Error: No active provider configured.
-Hint: Run 'potaco auth add <provider>' to connect one.
+ No active provider configured. Run 'potaco auth add <provider>' to connect one.
 ```
 
-Fix: tell the user to run `potaco auth add openai` (or `fal`/`vercel`) interactively unless they explicitly asked you to configure credentials.
+Fix: tell the user to run `potaco auth add openai` (or `fal`/`replicate`) interactively unless they explicitly asked you to configure credentials.
 
 #### "No API key found for the active provider"
 
 ```
-Error: No API key found for the active provider.
+ No API key found for the active provider.
 ```
 
 Fix: the CLI hint may mention `--api-key`, but the safer instruction is for the user to re-add the provider interactively: `potaco auth add openai`.
@@ -44,8 +43,7 @@ Fix: the CLI hint may mention `--api-key`, but the safer instruction is for the 
 #### "Could not load configuration"
 
 ```
-Error: Could not load configuration.
-Hint: Check that ~/.potaco/ is readable.
+ Could not load configuration. Check that ~/.potaco/ is readable.
 ```
 
 Fix: check permissions on `~/.potaco/` and `~/.potaco/config.yaml`. If corrupted, regenerate via interactive auth.
@@ -53,8 +51,7 @@ Fix: check permissions on `~/.potaco/` and `~/.potaco/config.yaml`. If corrupted
 #### "Image generation failed"
 
 ```
-Error: Image generation failed.
-Hint: Check your API key, network connection, and model name.
+ Image generation failed. Check your API key, network connection, and model name.
 ```
 
 Fix: if safe, check `~/.potaco/debug.log` for the raw error. Common causes:
@@ -67,12 +64,10 @@ Fix: if safe, check `~/.potaco/debug.log` for the raw error. Common causes:
 
 Same as generation but for the edit endpoint. Also check that the source image file exists and is a valid PNG/JPEG/WebP.
 
-#### "Image editing is not supported by the Vercel AI Gateway provider"
+#### "Image editing is not supported by the Replicate provider"
 
 ```
-Error: Image editing is not supported by the Vercel AI Gateway provider.
-Hint: Use 'potaco use openai' or 'potaco use fal' to switch to a provider
-that supports editing.
+ Image editing is not supported by the Replicate provider. Use 'potaco use openai' or 'potaco use fal' to switch to a provider that supports editing.
 ```
 
 Fix: Switch to a provider that supports editing: `potaco use openai`, `potaco use fal`, or `potaco use custom`.
@@ -80,8 +75,7 @@ Fix: Switch to a provider that supports editing: `potaco use openai`, `potaco us
 #### "Cannot write to '<path>'"
 
 ```
-Error: Cannot write to '/tmp/output.png'.
-Hint: Check that the path is valid and you have write permissions.
+ Cannot write to '/tmp/output.png'. Check that the path is valid and you have write permissions.
 ```
 
 Fix: output path must be a writable file path and parent directory must exist.
@@ -89,8 +83,7 @@ Fix: output path must be a writable file path and parent directory must exist.
 #### "'<path>' is a directory, not a file."
 
 ```
-Error: '/output/' is a directory, not a file.
-Hint: Specify a filename ending in .png or .jpeg, or omit -o to auto-generate one.
+ '/output/' is a directory, not a file. Specify a filename ending in .png or .jpeg, or omit -o to auto-generate one.
 ```
 
 Fix: provide a filename, not a directory path. Example: `-o /output/result.png`.
@@ -98,8 +91,7 @@ Fix: provide a filename, not a directory path. Example: `-o /output/result.png`.
 #### "Cannot write multiple images to stdout"
 
 ```
-Error: Cannot write multiple images to stdout.
-Hint: Use --output to write to files, or request a single image with --n 1.
+ Cannot write multiple images to stdout. Use --output to write to files, or request a single image with --n 1.
 ```
 
 Fix: use `--output` or set `--n 1`.
@@ -107,9 +99,7 @@ Fix: use `--output` or set `--n 1`.
 #### "Could not decode the image returned by the provider"
 
 ```
-Error: Could not decode the image returned by the provider.
-Hint: The provider may have returned an unsupported image format. Try a
-different model or check '~/.potaco/debug.log' for details.
+ Could not decode the image returned by the provider. The provider may have returned an unsupported image format. Try a different model or check '~/.potaco/debug.log' for details.
 ```
 
 Fix: try a different model or inspect the debug log if safe.
@@ -117,19 +107,18 @@ Fix: try a different model or inspect the debug log if safe.
 #### "Unknown provider: <name>"
 
 ```
-Error: unknown provider: foo (available: [custom fal openai vercel])
+ unknown provider: foo (available: [custom fal openai replicate])
 ```
 
-Fix: Use one of the registered provider names: `openai`, `fal`, `vercel`, or `custom`.
+Fix: Use one of the registered provider names: `openai`, `fal`, `replicate`, or `custom`.
 
-#### "A base URL is required for OpenAI-compatible providers."
+#### "A base URL is required for custom provider aliases."
 
 ```
-Error: A base URL is required for OpenAI-compatible providers.
-Hint: Use --base-url, set POTACO_BASE_URL, or run 'potaco config set providers.openrouter.base_url <url>'.
+ A base URL is required for this provider. Use --base-url, set POTACO_BASE_URL, or run 'potaco config set providers.openrouter.base_url <url>'.
 ```
 
-Fix: prefer `potaco auth add custom` or `potaco auth add <name> --type openai-compatible` interactively with a trusted base URL. Use `--base-url`, `POTACO_BASE_URL`, or `potaco config set providers.<name>.base_url <url>` only in explicitly approved non-interactive workflows.
+Fix: prefer `potaco auth add custom` or `potaco auth add <name> --type openai` interactively with a trusted base URL. Use `--base-url`, `POTACO_BASE_URL`, or `potaco config set providers.<name>.base_url <url>` only in explicitly approved non-interactive workflows.
 
 ## Debugging Workflow
 
@@ -162,7 +151,6 @@ Common JSON outputs:
 - `potaco auth list --json`: array of providers with name, model, base_url, has_key, is_active.
 - `potaco models --json` / `potaco models list --json`: array of models with id and display_name.
 - `potaco version --json`: current, latest, update_available fields.
-- `potaco info <path> --json`: path, format, width, height, file_size, color_model.
 - `potaco gen --json` / `potaco edit --json`: path, format, dimensions, model, params, latency_ms.
 
 Use `--json` when an agent needs to parse output programmatically. JSON output goes to stdout, error output goes to stderr.

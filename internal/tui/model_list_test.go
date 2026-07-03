@@ -7,12 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/huh"
 	"github.com/ncxton/potaco/internal/adapter"
 	_ "github.com/ncxton/potaco/internal/adapter/custom"
 	_ "github.com/ncxton/potaco/internal/adapter/fal"
 	_ "github.com/ncxton/potaco/internal/adapter/openai"
-	_ "github.com/ncxton/potaco/internal/adapter/vercel"
+	_ "github.com/ncxton/potaco/internal/adapter/replicate"
 	"github.com/ncxton/potaco/internal/auth"
 )
 
@@ -39,6 +38,7 @@ func TestRunModelListNotConnectedReturnsError(t *testing.T) {
 }
 
 func TestRunModelListPersistsSelection(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -68,7 +68,7 @@ func TestRunModelListPersistsSelection(t *testing.T) {
 		if len(models) != 1 {
 			t.Errorf("models = %d, want 1", len(models))
 		}
-		return modelSelection{ID: "gpt-image-2", Edit: true}, nil
+		return modelSelection{ID: "gpt-image-2", DisplayName: "GPT Image 2", Edit: true}, nil
 	}
 
 	err = runModelListWithPicker("openai", "sk-test", srv.URL, mockPicker)
@@ -97,9 +97,13 @@ func TestRunModelListPersistsSelection(t *testing.T) {
 	if !cfg.Providers["openai"].Models["gpt-image-2"].Edit {
 		t.Fatal("model edit capability = false, want true")
 	}
+	if cfg.Providers["openai"].Models["gpt-image-2"].DisplayName != "GPT Image 2" {
+		t.Fatalf("model display name = %q, want GPT Image 2", cfg.Providers["openai"].Models["gpt-image-2"].DisplayName)
+	}
 }
 
 func TestRunModelListCancelDoesNotPersist(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -125,7 +129,7 @@ func TestRunModelListCancelDoesNotPersist(t *testing.T) {
 	}
 
 	mockPicker := func(providerName string, models []adapter.Model) (modelSelection, error) {
-		return modelSelection{}, huh.ErrUserAborted
+		return modelSelection{}, errCancelled
 	}
 
 	err = runModelListWithPicker("openai", "sk-test", srv.URL, mockPicker)
@@ -143,6 +147,7 @@ func TestRunModelListCancelDoesNotPersist(t *testing.T) {
 }
 
 func TestRunModelListEmptySelectionDoesNotPersist(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -186,6 +191,7 @@ func TestRunModelListEmptySelectionDoesNotPersist(t *testing.T) {
 }
 
 func TestRunModelListUsesBaseURLFromConfig(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -250,6 +256,7 @@ func TestRunModelListAliasWithBuiltInTypeRequiresBaseURL(t *testing.T) {
 }
 
 func TestRunModelListDiscoveryError(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {

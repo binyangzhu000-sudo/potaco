@@ -60,36 +60,11 @@ func (m *AuthManager) Add(provider, apiKey string) error {
 // AddProvider stores the API key for a provider key using the given provider
 // type for adapter resolution, creates a config entry, and sets it active.
 func (m *AuthManager) AddProvider(provider, providerType, apiKey string) error {
-	if err := m.store.Set(provider, apiKey); err != nil {
-		return fmt.Errorf("store credential: %w", err)
-	}
-
-	cfg, err := m.LoadConfig()
-	if err != nil {
-		return fmt.Errorf("load config: %w", err)
-	}
-
-	if cfg.Providers == nil {
-		cfg.Providers = make(map[string]config.ProviderConfig)
-	}
-
-	pc := cfg.Providers[provider]
-	if providerType == "" {
-		providerType = config.ResolveProviderType(provider, pc)
-	}
-	pc.Type = providerType
-	if pc.Retries == 0 {
-		pc.Retries = 2
-	}
-	if pc.Timeout == 0 {
-		pc.Timeout = 120
-	}
-	cfg.Providers[provider] = pc
-
-	cfg.ActiveProvider = provider
-	cfg.ActiveModel = cfg.Providers[provider].Model
-
-	return m.saveConfig(cfg)
+	return m.AddProviderSetup(ProviderSetup{
+		ProviderName: provider,
+		ProviderType: providerType,
+		APIKey:       apiKey,
+	})
 }
 
 // Remove deletes the provider's credential and config entry.
@@ -217,6 +192,49 @@ func (m *AuthManager) SetModelEdit(provider, model string, edit bool) error {
 	}
 	mc := pc.Models[model]
 	mc.Edit = edit
+	pc.Models[model] = mc
+	cfg.Providers[provider] = pc
+
+	return m.saveConfig(cfg)
+}
+
+func (m *AuthManager) SetModelMetadata(provider, model, displayName string, custom bool) error {
+	cfg, err := m.LoadConfig()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+
+	pc, ok := cfg.Providers[provider]
+	if !ok {
+		return fmt.Errorf("provider %q is not configured. Use 'potaco auth add %s' first", provider, provider)
+	}
+	if pc.Models == nil {
+		pc.Models = make(map[string]config.ModelConfig)
+	}
+	mc := pc.Models[model]
+	mc.DisplayName = displayName
+	mc.Custom = custom
+	pc.Models[model] = mc
+	cfg.Providers[provider] = pc
+
+	return m.saveConfig(cfg)
+}
+
+func (m *AuthManager) SetModelParameters(provider, model string, params config.ModelParameters) error {
+	cfg, err := m.LoadConfig()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+
+	pc, ok := cfg.Providers[provider]
+	if !ok {
+		return fmt.Errorf("provider %q is not configured. Use 'potaco auth add %s' first", provider, provider)
+	}
+	if pc.Models == nil {
+		pc.Models = make(map[string]config.ModelConfig)
+	}
+	mc := pc.Models[model]
+	mc.Parameters = params
 	pc.Models[model] = mc
 	cfg.Providers[provider] = pc
 

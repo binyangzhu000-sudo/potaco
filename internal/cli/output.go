@@ -38,7 +38,7 @@ func FormatResult(result OutputResult, opts OutputOptions) (string, error) {
 
 	var lines []string
 	for _, path := range result.Paths {
-		lines = append(lines, fmt.Sprintf("Saved to: %s", path))
+		lines = append(lines, fmt.Sprintf("Saved to: %s", safeTerminalText(path)))
 	}
 	return strings.Join(lines, "\n"), nil
 }

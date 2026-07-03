@@ -337,6 +337,7 @@ func TestPrepareEditImageCleanupRemovesOutpaintDir(t *testing.T) {
 }
 
 func TestEditOutpaintUsesExpandedCanvasSize(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetEditCmdFlags(t)
@@ -409,6 +410,7 @@ func TestEditOutpaintUsesExpandedCanvasSize(t *testing.T) {
 }
 
 func TestEditCleansGeneratedMaskDirAfterUpload(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetEditCmdFlags(t)
@@ -656,11 +658,11 @@ func TestEditDryRunFalProvider(t *testing.T) {
 	}
 }
 
-func TestEditDryRunVercelNotSupported(t *testing.T) {
+func TestEditDryRunReplicateNotSupported(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetEditCmdFlags(t)
 	t.Cleanup(func() { resetEditCmdFlags(t) })
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 
 	tmpDir := t.TempDir()
 	imgPath := tmpDir + "/test.png"
@@ -669,24 +671,24 @@ func TestEditDryRunVercelNotSupported(t *testing.T) {
 	var buf bytes.Buffer
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
-	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--dry-run", "--provider", "vercel"})
+	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--dry-run", "--provider", "replicate"})
 	err := rootCmd.Execute()
 	if err == nil {
-		t.Fatal("expected error for vercel edit, got nil")
+		t.Fatal("expected error for replicate edit, got nil")
 	}
 	if !strings.Contains(err.Error(), "not supported") {
 		t.Errorf("error should mention 'not supported', got: %v", err)
 	}
-	if !strings.Contains(err.Error(), "vercel") {
-		t.Errorf("error should mention provider 'vercel', got: %v", err)
+	if !strings.Contains(err.Error(), "replicate") {
+		t.Errorf("error should mention provider 'replicate', got: %v", err)
 	}
 }
 
-func TestEditVercelNotSupportedNonDryRun(t *testing.T) {
+func TestEditReplicateNotSupportedNonDryRun(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetEditCmdFlags(t)
 	t.Cleanup(func() { resetEditCmdFlags(t) })
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 	tmpDir := t.TempDir()
 	imgPath := tmpDir + "/test.png"
 	createTestPNG(t, imgPath, 4, 4)
@@ -695,16 +697,16 @@ func TestEditVercelNotSupportedNonDryRun(t *testing.T) {
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
 	// No --dry-run: should still be rejected before touching the image.
-	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--provider", "vercel"})
+	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--provider", "replicate"})
 	err := rootCmd.Execute()
 	if err == nil {
-		t.Fatal("expected error for vercel edit (non-dry-run), got nil")
+		t.Fatal("expected error for replicate edit (non-dry-run), got nil")
 	}
 	if !strings.Contains(err.Error(), "not supported") {
 		t.Errorf("error should mention 'not supported', got: %v", err)
 	}
-	if !strings.Contains(err.Error(), "vercel") {
-		t.Errorf("error should mention provider 'vercel', got: %v", err)
+	if !strings.Contains(err.Error(), "replicate") {
+		t.Errorf("error should mention provider 'replicate', got: %v", err)
 	}
 }
 
@@ -787,6 +789,93 @@ func TestEditDryRunOpenAIProviderMultipartContentType(t *testing.T) {
 	output := buf.String()
 	if !strings.Contains(output, "multipart/form-data") {
 		t.Errorf("dry-run should show multipart/form-data for openai provider, got: %s", output)
+	}
+}
+
+func TestEditWarnsForConfiguredGenerationOnlyParameters(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetEditCmdFlags(t)
+	t.Cleanup(func() { resetEditCmdFlags(t) })
+	setupAuthProvider(t, "sk-test")
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.quality", "high"},
+		{"config", "set", "model.parameters.seed", "42"},
+		{"config", "set", "model.parameters.guidance_scale", "7.5"},
+		{"config", "set", "model.parameters.negative_prompt", "blurry"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	tmpDir := t.TempDir()
+	imgPath := filepath.Join(tmpDir, "test.png")
+	createTestPNG(t, imgPath, 4, 4)
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--dry-run"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{" Parameter quality", " Parameter seed", " Parameter guidance_scale", " Parameter negative_prompt"} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("output missing warning %q:\n%s", want, output)
+		}
+	}
+}
+
+func TestEditDryRunFlagsOverrideConfiguredModelParameters(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetEditCmdFlags(t)
+	t.Cleanup(func() { resetEditCmdFlags(t) })
+	setupAuthProvider(t, "sk-test")
+
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.size", "1536x1024"},
+		{"config", "set", "model.parameters.n", "2"},
+		{"config", "set", "model.parameters.response_format", "url"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	tmpDir := t.TempDir()
+	imgPath := filepath.Join(tmpDir, "test.png")
+	createTestPNG(t, imgPath, 4, 4)
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{
+		"edit",
+		"--prompt", "test",
+		"--image", imgPath,
+		"--size", "1024x1792",
+		"--n", "1",
+		"--response-format", "b64_json",
+		"--dry-run",
+	})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{`"size": "1024x1792"`, `"n": 1`, `"response_format": "b64_json"`} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing override %s:\n%s", want, output)
+		}
+	}
+	for _, stale := range []string{`"size": "1536x1024"`, `"n": 2`, `"response_format": "url"`} {
+		if strings.Contains(output, stale) {
+			t.Fatalf("dry-run output contains configured value despite flag override %s:\n%s", stale, output)
+		}
 	}
 }
 

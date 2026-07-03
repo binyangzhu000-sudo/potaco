@@ -2,8 +2,7 @@ package tui
 
 import (
 	"fmt"
-
-	"github.com/charmbracelet/huh"
+	"strings"
 
 	"github.com/ncxton/potaco/internal/auth"
 )
@@ -24,6 +23,9 @@ func RunUsePicker() error {
 
 	providerName, err := pickProvider(providers)
 	if err != nil {
+		if isCancelled(err) {
+			return nil
+		}
 		return err
 	}
 	if providerName == "" {
@@ -32,6 +34,9 @@ func RunUsePicker() error {
 
 	modelID, err := pickModel(providers, providerName)
 	if err != nil {
+		if isCancelled(err) {
+			return nil
+		}
 		return err
 	}
 
@@ -39,34 +44,28 @@ func RunUsePicker() error {
 		return fmt.Errorf("set active provider: %w", err)
 	}
 
-	fmt.Printf("Switched to provider '%s'.\n", providerName)
+	printSuccess("Switched to provider '%s'.", displayProviderName(providerName))
 	return nil
 }
 
-// pickProvider renders a huh form listing connected providers and returns the
+// pickProvider renders a provider prompt and returns the
 // chosen provider name.
 func pickProvider(providers []auth.ProviderInfo) (string, error) {
-	options := make([]huh.Option[string], 0, len(providers))
+	options := make([]promptOption, 0, len(providers))
 	for _, p := range providers {
-		label := p.Name
+		label := displayProviderName(p.Name)
 		if p.IsActive {
 			label += " (active)"
 		}
 		label += " - " + p.Model
-		options = append(options, huh.NewOption(label, p.Name))
+		options = append(options, promptOption{Label: label, Value: p.Name})
 	}
 
-	var providerName string
-	form := newForm(huh.NewGroup(
-		huh.NewSelect[string]().
-			Title("Select a provider:").
-			Options(options...).
-			Value(&providerName),
-	))
-	if err := form.Run(); err != nil {
+	providerName, err := runSelectPrompt("Select a provider:", options)
+	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
-			return "", nil
+			printCancelled()
+			return "", errCancelled
 		}
 		return "", fmt.Errorf("provider select: %w", err)
 	}
@@ -77,16 +76,11 @@ func pickProvider(providers []auth.ProviderInfo) (string, error) {
 // if so, prompts for the new model ID. It returns the model to set, or an
 // empty string to keep the existing configured model.
 func pickModel(providers []auth.ProviderInfo, providerName string) (string, error) {
-	var changeModel bool
-	confirmForm := newForm(huh.NewGroup(
-		huh.NewConfirm().
-			Title("Change the model for this provider?").
-			Value(&changeModel),
-	))
-	if err := confirmForm.Run(); err != nil {
+	changeModel, err := runConfirmPrompt("Change the model for this provider?")
+	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
-			return "", nil
+			printCancelled()
+			return "", errCancelled
 		}
 		return "", fmt.Errorf("confirm model change: %w", err)
 	}
@@ -96,15 +90,11 @@ func pickModel(providers []auth.ProviderInfo, providerName string) (string, erro
 	}
 
 	modelID := currentModel(providers, providerName)
-	modelForm := newForm(huh.NewGroup(
-		huh.NewInput().
-			Title("Enter model ID:").
-			Value(&modelID),
-	))
-	if err := modelForm.Run(); err != nil {
+	modelID, err = runInputPrompt("Enter model ID:", modelID, false)
+	if err != nil {
 		if isCancelled(err) {
-			fmt.Println("Cancelled.")
-			return "", nil
+			printCancelled()
+			return "", errCancelled
 		}
 		return "", fmt.Errorf("model input: %w", err)
 	}
@@ -120,4 +110,11 @@ func currentModel(providers []auth.ProviderInfo, providerName string) string {
 		}
 	}
 	return ""
+}
+
+func displayProviderName(name string) string {
+	if strings.EqualFold(name, "fal") {
+		return "Fal"
+	}
+	return name
 }

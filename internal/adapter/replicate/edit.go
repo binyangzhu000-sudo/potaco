@@ -1,4 +1,4 @@
-package vercel
+package replicate
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/ncxton/potaco/internal/adapter"
 )
 
-// Edit returns ErrEditNotSupported because Vercel AI Gateway does not support image editing.
+// Edit returns ErrEditNotSupported because Replicate edit inputs are model-specific.
 func (a *Adapter) Edit(context.Context, adapter.EditRequest) (*adapter.GenerateResponse, error) {
 	return nil, adapter.ErrEditNotSupported
 }

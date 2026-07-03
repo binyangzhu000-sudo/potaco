@@ -316,45 +316,35 @@ func TestConfigSetWritesPrivateFileMode(t *testing.T) {
 	}
 }
 
-func TestConfigShowDisplaysActiveProvider(t *testing.T) {
+func TestConfigShowPrintsRawConfigFile(t *testing.T) {
 	path, buf := newConfigTest(t)
-	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
-		ActiveProvider: "openai",
-		ActiveModel:    "gpt-image-2",
-		Providers: map[string]config.ProviderConfig{
-			"openai": {Model: "gpt-image-2", Retries: 3, Timeout: 90},
-		},
-	})
+	raw := []byte("active_provider: openai\nactive_model: gpt-image-2\nproviders:\n  openai:\n    model: gpt-image-2\n    retries: 3\n    timeout: 90\n")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatalf("create config dir: %v", err)
+	}
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
 
 	rootCmd.SetArgs([]string{"config", "show"})
 	if err := rootCmd.Execute(); err != nil {
 		t.Fatalf("config show error: %v", err)
 	}
 
-	output := buf.String()
-	for _, want := range []string{"openai", "gpt-image-2", "Active provider:", "Active model:"} {
-		if !strings.Contains(output, want) {
-			t.Errorf("config show should contain %q, got: %q", want, output)
-		}
-	}
-	if !strings.Contains(output, "retries: 3") {
-		t.Errorf("config show should display retries: 3, got: %q", output)
-	}
-	if !strings.Contains(output, "timeout: 90s") {
-		t.Errorf("config show should display timeout: 90s, got: %q", output)
+	if got := buf.String(); got != string(raw) {
+		t.Fatalf("config show output = %q, want raw config %q", got, string(raw))
 	}
 }
 
-func TestConfigShowMarksActiveProvider(t *testing.T) {
+func TestConfigShowPrintsRawConfigWithoutFormattingActiveProvider(t *testing.T) {
 	path, buf := newConfigTest(t)
-	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
-		ActiveProvider: "fal",
-		ActiveModel:    "fal-ai/flux/dev",
-		Providers: map[string]config.ProviderConfig{
-			"openai": {Model: "gpt-image-2", Retries: 2, Timeout: 120},
-			"fal":    {Model: "fal-ai/flux/dev", Retries: 3, Timeout: 60},
-		},
-	})
+	raw := []byte("active_provider: fal\nactive_model: fal-ai/flux/dev\nproviders:\n  fal:\n    model: fal-ai/flux/dev\n")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatalf("create config dir: %v", err)
+	}
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
 
 	rootCmd.SetArgs([]string{"config", "show"})
 	if err := rootCmd.Execute(); err != nil {
@@ -362,15 +352,11 @@ func TestConfigShowMarksActiveProvider(t *testing.T) {
 	}
 
 	output := buf.String()
-	if !strings.Contains(output, "fal (active)") {
-		t.Errorf("config show should mark 'fal (active)', got: %q", output)
+	if output != string(raw) {
+		t.Fatalf("config show output = %q, want raw config %q", output, string(raw))
 	}
-	if !strings.Contains(output, "openai") {
-		t.Errorf("config show should list openai provider, got: %q", output)
-	}
-	// openai should NOT be marked active.
-	if strings.Contains(output, "openai (active)") {
-		t.Errorf("config show should NOT mark openai as active, got: %q", output)
+	if strings.Contains(output, "(active)") || strings.Contains(output, "Config file:") {
+		t.Fatalf("config show should not add formatted labels, got: %q", output)
 	}
 }
 
@@ -391,19 +377,12 @@ func TestConfigShowNoConfig(t *testing.T) {
 	}
 }
 
-func TestConfigShowDoesNotPrintAPIKey(t *testing.T) {
+func TestConfigShowPrintsRawFileContent(t *testing.T) {
 	path, buf := newConfigTest(t)
-	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
-		ActiveProvider: "openai",
-		ActiveModel:    "gpt-image-2",
-		Providers: map[string]config.ProviderConfig{
-			"openai": {Model: "gpt-image-2", Retries: 2, Timeout: 120},
-		},
-	})
-
-	// Drop a fake-looking secret into the config file to ensure show
-	// never reads or prints credential-store contents.
 	raw := []byte("active_provider: openai\nactive_model: gpt-image-2\nproviders:\n  openai:\n    model: gpt-image-2\n    retries: 2\n    timeout: 120\n")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatalf("create config dir: %v", err)
+	}
 	if err := os.WriteFile(path, raw, 0600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
@@ -413,14 +392,8 @@ func TestConfigShowDoesNotPrintAPIKey(t *testing.T) {
 		t.Fatalf("config show error: %v", err)
 	}
 
-	output := buf.String()
-	// API keys live in the credential store, not the config file, so
-	// there should be no api_key field in the output at all.
-	if strings.Contains(output, "api_key") {
-		t.Errorf("config show should not display api_key, got: %q", output)
-	}
-	if strings.Contains(output, "sk-") {
-		t.Errorf("config show should not print any API key, got: %q", output)
+	if got := buf.String(); got != string(raw) {
+		t.Fatalf("config show output = %q, want raw config %q", got, string(raw))
 	}
 }
 
@@ -456,6 +429,24 @@ func TestConfigSetBaseURL(t *testing.T) {
 	}
 	if pc.Timeout != 120 {
 		t.Errorf("openai timeout = %v, want preserved 120", pc.Timeout)
+	}
+}
+
+func TestConfigSetRejectsUntrustedHTTPBaseURL(t *testing.T) {
+	newConfigTest(t)
+	setupAuthProvider(t, "sk-test")
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"config", "set", "--base-url", "http://example.com/v1", "--non-interactive"})
+
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Fatal("config set should reject untrusted http base_url")
+	}
+	if !strings.Contains(err.Error(), "insecure base URL") {
+		t.Fatalf("error = %v, want insecure base URL", err)
 	}
 }
 
@@ -569,27 +560,27 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 		check func(t *testing.T, pc config.ProviderConfig)
 	}{
 		{
-			key:   "providers.vercel.model",
-			value: "openai/gpt-image-2",
+			key:   "providers.replicate.model",
+			value: "black-forest-labs/flux-schnell",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
-				if pc.Model != "openai/gpt-image-2" {
-					t.Fatalf("model = %q, want openai/gpt-image-2", pc.Model)
+				if pc.Model != "black-forest-labs/flux-schnell" {
+					t.Fatalf("model = %q, want black-forest-labs/flux-schnell", pc.Model)
 				}
 			},
 		},
 		{
-			key:   "providers.vercel.base_url",
-			value: "https://gateway.ai/v1/",
+			key:   "providers.replicate.base_url",
+			value: "https://api.replicate.com/v1/",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
-				if pc.BaseURL != "https://gateway.ai/v1" {
+				if pc.BaseURL != "https://api.replicate.com/v1" {
 					t.Fatalf("base_url = %q, want trimmed URL", pc.BaseURL)
 				}
 			},
 		},
 		{
-			key:   "providers.vercel.retries",
+			key:   "providers.replicate.retries",
 			value: "5",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
@@ -599,7 +590,7 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 			},
 		},
 		{
-			key:   "providers.vercel.timeout",
+			key:   "providers.replicate.timeout",
 			value: "75",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
@@ -615,8 +606,8 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 				ActiveProvider: "openai",
 				ActiveModel:    "gpt-image-2",
 				Providers: map[string]config.ProviderConfig{
-					"openai": {Model: "gpt-image-2", Retries: 2, Timeout: 120},
-					"vercel": {Model: "old", Retries: 1, Timeout: 30},
+					"openai":    {Model: "gpt-image-2", Retries: 2, Timeout: 120},
+					"replicate": {Model: "old", Retries: 1, Timeout: 30},
 				},
 			})
 
@@ -629,7 +620,7 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 			if err != nil {
 				t.Fatalf("load config: %v", err)
 			}
-			tc.check(t, cfg.Providers["vercel"])
+			tc.check(t, cfg.Providers["replicate"])
 		})
 	}
 }
@@ -684,6 +675,71 @@ func TestConfigSetActiveModelEditCapability(t *testing.T) {
 	}
 	if !cfg.Providers["openai"].Models["gpt-image-2"].Edit {
 		t.Fatal("active model edit capability = false, want true")
+	}
+}
+
+func TestConfigSetActiveModelParameters(t *testing.T) {
+	path, _ := newConfigTest(t)
+	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
+		ActiveProvider: "openai",
+		ActiveModel:    "gpt-image-2",
+		Providers: map[string]config.ProviderConfig{
+			"openai": {Model: "gpt-image-2"},
+		},
+	})
+
+	tests := []struct {
+		key   string
+		value string
+	}{
+		{"model.parameters.size", "1536x1024"},
+		{"model.parameters.quality", "high"},
+		{"model.parameters.n", "2"},
+		{"model.parameters.response_format", "url"},
+		{"model.parameters.seed", "42"},
+		{"model.parameters.guidance_scale", "7.5"},
+		{"model.parameters.negative_prompt", "blurry"},
+	}
+	for _, tt := range tests {
+		rootCmd.SetArgs([]string{"config", "set", tt.key, tt.value})
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("config set %s error: %v", tt.key, err)
+		}
+	}
+
+	cfg, err := config.LoadMultiProvider(path)
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	params := cfg.Providers["openai"].Models["gpt-image-2"].Parameters
+	if params.Size != "1536x1024" || params.Quality != "high" || params.N != 2 ||
+		params.ResponseFormat != "url" || params.Seed != 42 ||
+		params.GuidanceScale != 7.5 || params.NegativePrompt != "blurry" {
+		t.Fatalf("parameters = %+v, want configured values", params)
+	}
+}
+
+func TestConfigSetProviderModelParameterWithSlashID(t *testing.T) {
+	path, _ := newConfigTest(t)
+	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
+		ActiveProvider: "replicate",
+		ActiveModel:    "owner/model",
+		Providers: map[string]config.ProviderConfig{
+			"replicate": {Model: "owner/model"},
+		},
+	})
+
+	rootCmd.SetArgs([]string{"config", "set", "providers.replicate.models.owner/model.parameters.guidance_scale", "3.5"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("config set provider model parameter error: %v", err)
+	}
+
+	cfg, err := config.LoadMultiProvider(path)
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	if got := cfg.Providers["replicate"].Models["owner/model"].Parameters.GuidanceScale; got != 3.5 {
+		t.Fatalf("guidance_scale = %v, want 3.5", got)
 	}
 }
 
@@ -800,7 +856,7 @@ func TestConfigSetNoFlagsIncludesBaseURL(t *testing.T) {
 	_ = path
 }
 
-func TestConfigShowDisplaysBaseURL(t *testing.T) {
+func TestConfigShowRawOutputIncludesBaseURL(t *testing.T) {
 	path, buf := newConfigTest(t)
 	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
 		ActiveProvider: "openai",
@@ -817,11 +873,11 @@ func TestConfigShowDisplaysBaseURL(t *testing.T) {
 
 	output := buf.String()
 	if !strings.Contains(output, "base_url: https://api.example.com/v1") {
-		t.Errorf("config show should display base_url, got: %q", output)
+		t.Errorf("config show raw output should include base_url, got: %q", output)
 	}
 }
 
-func TestConfigShowDisplaysModelEditCapability(t *testing.T) {
+func TestConfigShowRawOutputIncludesModelEditCapability(t *testing.T) {
 	path, buf := newConfigTest(t)
 	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
 		ActiveProvider: "openai",
@@ -842,12 +898,12 @@ func TestConfigShowDisplaysModelEditCapability(t *testing.T) {
 	}
 
 	output := buf.String()
-	if !strings.Contains(output, "models:") || !strings.Contains(output, "gpt-image-2: edit=true") {
-		t.Errorf("config show should include model edit capability, got: %s", output)
+	if !strings.Contains(output, "models:") || !strings.Contains(output, "edit: true") {
+		t.Errorf("config show raw output should include model edit capability, got: %s", output)
 	}
 }
 
-func TestConfigShowOldConfigWithoutBaseURL(t *testing.T) {
+func TestConfigShowRawOldConfigWithoutBaseURL(t *testing.T) {
 	path, buf := newConfigTest(t)
 	// Old-format config without base_url.
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
@@ -865,9 +921,9 @@ func TestConfigShowOldConfigWithoutBaseURL(t *testing.T) {
 
 	output := buf.String()
 	if !strings.Contains(output, "openai") {
-		t.Errorf("config show should display provider, got: %q", output)
+		t.Errorf("config show raw output should include provider, got: %q", output)
 	}
-	if !strings.Contains(output, "base_url: default") {
-		t.Errorf("config show should display default base_url for old config, got: %q", output)
+	if strings.Contains(output, "base_url: default") {
+		t.Errorf("config show raw output should not synthesize default base_url, got: %q", output)
 	}
 }

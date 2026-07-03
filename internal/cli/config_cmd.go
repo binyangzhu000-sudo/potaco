@@ -2,7 +2,7 @@ package cli
 
 import (
 	"fmt"
-	"sort"
+	"os"
 	"strconv"
 	"strings"
 
@@ -60,7 +60,7 @@ func runConfigSet(cmd *cobra.Command, args []string) error {
 		if err := config.SaveMultiProvider(path, cfg); err != nil {
 			return configError(err)
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Configuration saved to %s\n", path)
+		renderSuccessf(cmd.OutOrStdout(), "Configuration saved to %s.", path)
 		return nil
 	}
 
@@ -82,7 +82,11 @@ func runConfigSet(cmd *cobra.Command, args []string) error {
 	}
 	if cmd.Flags().Changed("base-url") {
 		baseURL, _ := cmd.Flags().GetString("base-url")
-		pc.BaseURL = strings.TrimRight(baseURL, "/")
+		normalized, err := validateCommandBaseURL(baseURL)
+		if err != nil {
+			return err
+		}
+		pc.BaseURL = normalized
 		changed = true
 	}
 	if cmd.Flags().Changed("retries") {
@@ -110,7 +114,7 @@ func runConfigSet(cmd *cobra.Command, args []string) error {
 		return configError(err)
 	}
 
-	fmt.Fprintf(cmd.OutOrStdout(), "Configuration saved to %s\n", path)
+	renderSuccessf(cmd.OutOrStdout(), "Configuration saved to %s.", path)
 	return nil
 }
 
@@ -128,6 +132,13 @@ func setConfigKeyValue(cfg *config.MultiProviderConfig, key, value string) error
 		parts := strings.Split(key, ".")
 		if len(parts) == 3 && parts[1] != "" {
 			return setProviderConfigValue(cfg, parts[1], parts[2], value)
+		}
+		if len(parts) >= 6 && parts[1] != "" && parts[2] == "models" && parts[len(parts)-2] == "parameters" {
+			modelID := strings.Join(parts[3:len(parts)-2], ".")
+			if modelID == "" {
+				return fmt.Errorf("unknown config key %q", key)
+			}
+			return setProviderModelParameterValue(cfg, parts[1], modelID, parts[len(parts)-1], value)
 		}
 		if len(parts) >= 5 && parts[1] != "" && parts[2] == "models" && parts[len(parts)-1] == "edit" {
 			modelID := strings.Join(parts[3:len(parts)-1], ".")
@@ -157,6 +168,17 @@ func setConfigKeyValue(cfg *config.MultiProviderConfig, key, value string) error
 		}
 		return setProviderModelEditValue(cfg, cfg.ActiveProvider, pc.Model, value)
 	default:
+		if strings.HasPrefix(key, "model.parameters.") {
+			if cfg.ActiveProvider == "" {
+				return fmt.Errorf("no active provider. Use 'potaco auth add <provider>' to connect one")
+			}
+			pc := cfg.Providers[cfg.ActiveProvider]
+			if pc.Model == "" {
+				return fmt.Errorf("active provider %q has no model configured", cfg.ActiveProvider)
+			}
+			field := strings.TrimPrefix(key, "model.parameters.")
+			return setProviderModelParameterValue(cfg, cfg.ActiveProvider, pc.Model, field, value)
+		}
 		return fmt.Errorf("unknown config key %q", key)
 	}
 }
@@ -176,7 +198,11 @@ func setProviderConfigValue(cfg *config.MultiProviderConfig, providerName, field
 			cfg.ActiveModel = value
 		}
 	case "base_url":
-		pc.BaseURL = strings.TrimRight(value, "/")
+		normalized, err := validateCommandBaseURL(value)
+		if err != nil {
+			return err
+		}
+		pc.BaseURL = normalized
 	case "retries":
 		retries, err := strconv.Atoi(value)
 		if err != nil {
@@ -221,75 +247,20 @@ func setProviderModelEditValue(cfg *config.MultiProviderConfig, providerName, mo
 func runConfigShow(cmd *cobra.Command, args []string) error {
 	path := config.DefaultConfigPath()
 
-	cfg, err := config.LoadMultiProvider(path)
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		return configError(err)
+		if os.IsNotExist(err) {
+			// Keep this as normal command output: no config file is an empty state,
+			// not a failed command.
+			fmt.Fprintln(cmd.OutOrStdout(), "No configuration found. Use 'potaco auth add <provider>' to connect.")
+			return nil
+		}
+		return configError(fmt.Errorf("read config: %w", err))
 	}
-
-	// LoadMultiProvider returns an empty config (not an error) when the
-	// file does not exist. Treat an empty config as "not configured".
-	if cfg.ActiveProvider == "" && len(cfg.Providers) == 0 {
+	if len(raw) == 0 {
 		fmt.Fprintln(cmd.OutOrStdout(), "No configuration found. Use 'potaco auth add <provider>' to connect.")
 		return nil
 	}
-
-	out := cmd.OutOrStdout()
-	fmt.Fprintf(out, "Config file: %s\n\n", path)
-	fmt.Fprintf(out, "Active provider: %s\n", cfg.ActiveProvider)
-	fmt.Fprintf(out, "Active model:    %s\n", cfg.ActiveModel)
-	fmt.Fprintln(out)
-
-	if len(cfg.Providers) == 0 {
-		return nil
-	}
-
-	names := make([]string, 0, len(cfg.Providers))
-	for name := range cfg.Providers {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	fmt.Fprintln(out, "Providers:")
-	for _, name := range names {
-		pc := cfg.Providers[name]
-		active := ""
-		if name == cfg.ActiveProvider {
-			active = " (active)"
-		}
-		fmt.Fprintf(out, "  %s%s\n", name, active)
-		fmt.Fprintf(out, "    model: %s\n", pc.Model)
-		fmt.Fprintf(out, "    base_url: %s\n", formatBaseURL(pc.BaseURL))
-		fmt.Fprintf(out, "    retries: %d\n", pc.Retries)
-		fmt.Fprintf(out, "    timeout: %s\n", formatTimeout(pc.Timeout))
-		if len(pc.Models) > 0 {
-			models := make([]string, 0, len(pc.Models))
-			for model := range pc.Models {
-				models = append(models, model)
-			}
-			sort.Strings(models)
-			fmt.Fprintln(out, "    models:")
-			for _, model := range models {
-				fmt.Fprintf(out, "      %s: edit=%t\n", model, pc.Models[model].Edit)
-			}
-		}
-	}
+	fmt.Fprint(cmd.OutOrStdout(), string(raw))
 	return nil
-}
-
-// formatTimeout renders the timeout (in seconds) for display, returning
-// "default" for a zero value so the output is informative.
-func formatTimeout(secs int) string {
-	if secs <= 0 {
-		return "default"
-	}
-	return fmt.Sprintf("%ds", secs)
-}
-
-// formatBaseURL renders the base URL for display, returning "default"
-// for a zero value so providers without an override are easy to spot.
-func formatBaseURL(baseURL string) string {
-	if baseURL == "" {
-		return "default"
-	}
-	return baseURL
 }

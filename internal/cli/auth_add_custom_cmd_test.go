@@ -24,6 +24,38 @@ func TestAuthAddCustomRequiresBaseURL(t *testing.T) {
 	}
 }
 
+func TestAuthAddCustomRejectsInvalidBaseURL(t *testing.T) {
+	tmpHome, _ := newAuthTest(t)
+	rootCmd.SetArgs([]string{"auth", "add", "custom", "--api-key", "sk-test", "--base-url", "not-a-url", "--force"})
+
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Fatal("auth add custom with invalid base-url should error")
+	}
+	if !strings.Contains(err.Error(), "base URL") {
+		t.Fatalf("error = %v, want base URL", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(tmpHome, ".potaco", "config.yaml")); !os.IsNotExist(statErr) {
+		t.Fatalf("config should not be written, stat err = %v", statErr)
+	}
+}
+
+func TestAuthAddCustomRejectsHTTPBaseURLInNonInteractiveMode(t *testing.T) {
+	tmpHome, _ := newAuthTest(t)
+	rootCmd.SetArgs([]string{"auth", "add", "custom", "--api-key", "sk-test", "--base-url", "http://localhost:8080/v1", "--force", "--non-interactive"})
+
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Fatal("auth add custom with http base-url should error in non-interactive mode")
+	}
+	if !strings.Contains(err.Error(), "http://") {
+		t.Fatalf("error = %v, want http warning", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(tmpHome, ".potaco", "config.yaml")); !os.IsNotExist(statErr) {
+		t.Fatalf("config should not be written, stat err = %v", statErr)
+	}
+}
+
 func TestAuthAddCustomWithBaseURLForce(t *testing.T) {
 	tmpHome, buf := newAuthTest(t)
 	rootCmd.SetArgs([]string{"auth", "add", "custom", "--api-key", "sk-test", "--base-url", "https://example.com/v1", "--force"})
@@ -50,8 +82,8 @@ func TestAuthAddCustomWithBaseURLForce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
-	if got := cfg.Providers["custom"].Type; got != "openai-compatible" {
-		t.Fatalf("custom type = %q, want openai-compatible", got)
+	if got := cfg.Providers["custom"].Type; got != "openai" {
+		t.Fatalf("custom type = %q, want openai", got)
 	}
 }
 
@@ -115,6 +147,15 @@ func TestAuthAddCustomVerifyUsesBaseURL(t *testing.T) {
 	defer srv.Close()
 
 	tmpHome, _ := newAuthTest(t)
+	oldIsInteractive := authAddIsInteractive
+	oldConfirmAction := authAddConfirmAction
+	t.Cleanup(func() {
+		authAddIsInteractive = oldIsInteractive
+		authAddConfirmAction = oldConfirmAction
+	})
+	authAddIsInteractive = func() bool { return true }
+	authAddConfirmAction = func(prompt string) (bool, error) { return true, nil }
+
 	rootCmd.SetArgs([]string{"auth", "add", "custom", "--api-key", "sk-test", "--base-url", srv.URL})
 
 	err := rootCmd.Execute()

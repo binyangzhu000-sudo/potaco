@@ -105,7 +105,7 @@ func TestLoadMultiProviderTypeRoundTrip(t *testing.T) {
 		ActiveModel:    "openai/gpt-image-1",
 		Providers: map[string]ProviderConfig{
 			"openrouter": {
-				Type:    "openai-compatible",
+				Type:    "openai",
 				Model:   "openai/gpt-image-1",
 				BaseURL: "https://openrouter.ai/api/v1",
 				Retries: 2,
@@ -125,8 +125,8 @@ func TestLoadMultiProviderTypeRoundTrip(t *testing.T) {
 	if loaded.SchemaVersion != CurrentSchemaVersion {
 		t.Fatalf("SchemaVersion = %d, want %d", loaded.SchemaVersion, CurrentSchemaVersion)
 	}
-	if got := loaded.Providers["openrouter"].Type; got != "openai-compatible" {
-		t.Fatalf("Type = %q, want openai-compatible", got)
+	if got := loaded.Providers["openrouter"].Type; got != "openai" {
+		t.Fatalf("Type = %q, want openai", got)
 	}
 }
 
@@ -176,8 +176,8 @@ providers:
 	if got := loaded.Providers["openai"].Type; got != "openai" {
 		t.Fatalf("openai Type = %q, want openai", got)
 	}
-	if got := loaded.Providers["custom"].Type; got != "openai-compatible" {
-		t.Fatalf("custom Type = %q, want openai-compatible", got)
+	if got := loaded.Providers["custom"].Type; got != "openai" {
+		t.Fatalf("custom Type = %q, want openai", got)
 	}
 }
 
