@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Potaco is a Go CLI for image generation and editing via multi-provider adapters (OpenAI, fal, Vercel AI Gateway, and custom OpenAI-compatible endpoints) with encrypted credential storage and interactive TUI flows.
+Potaco is a Go CLI for image generation and editing via multi-provider adapters (OpenAI, fal, Replicate, and custom OpenAI-compatible endpoints) with encrypted credential storage and interactive TUI flows.
 
 ## Project Structure
 
@@ -19,7 +19,7 @@ Layered monolith dependency graph:
 cli --> adapter, auth, config, credential, tui, image
 tui  --> adapter, auth
 auth --> config, credential
-adapter/openai|fal|vercel|custom --> adapter (parent), config
+adapter/openai|fal|replicate|custom --> adapter (parent), config
 config, credential, image --> (no internal deps)
 ```
 

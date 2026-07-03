@@ -656,11 +656,11 @@ func TestEditDryRunFalProvider(t *testing.T) {
 	}
 }
 
-func TestEditDryRunVercelNotSupported(t *testing.T) {
+func TestEditDryRunReplicateNotSupported(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetEditCmdFlags(t)
 	t.Cleanup(func() { resetEditCmdFlags(t) })
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 
 	tmpDir := t.TempDir()
 	imgPath := tmpDir + "/test.png"
@@ -669,24 +669,24 @@ func TestEditDryRunVercelNotSupported(t *testing.T) {
 	var buf bytes.Buffer
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
-	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--dry-run", "--provider", "vercel"})
+	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--dry-run", "--provider", "replicate"})
 	err := rootCmd.Execute()
 	if err == nil {
-		t.Fatal("expected error for vercel edit, got nil")
+		t.Fatal("expected error for replicate edit, got nil")
 	}
 	if !strings.Contains(err.Error(), "not supported") {
 		t.Errorf("error should mention 'not supported', got: %v", err)
 	}
-	if !strings.Contains(err.Error(), "vercel") {
-		t.Errorf("error should mention provider 'vercel', got: %v", err)
+	if !strings.Contains(err.Error(), "replicate") {
+		t.Errorf("error should mention provider 'replicate', got: %v", err)
 	}
 }
 
-func TestEditVercelNotSupportedNonDryRun(t *testing.T) {
+func TestEditReplicateNotSupportedNonDryRun(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetEditCmdFlags(t)
 	t.Cleanup(func() { resetEditCmdFlags(t) })
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 	tmpDir := t.TempDir()
 	imgPath := tmpDir + "/test.png"
 	createTestPNG(t, imgPath, 4, 4)
@@ -695,16 +695,16 @@ func TestEditVercelNotSupportedNonDryRun(t *testing.T) {
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
 	// No --dry-run: should still be rejected before touching the image.
-	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--provider", "vercel"})
+	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--provider", "replicate"})
 	err := rootCmd.Execute()
 	if err == nil {
-		t.Fatal("expected error for vercel edit (non-dry-run), got nil")
+		t.Fatal("expected error for replicate edit (non-dry-run), got nil")
 	}
 	if !strings.Contains(err.Error(), "not supported") {
 		t.Errorf("error should mention 'not supported', got: %v", err)
 	}
-	if !strings.Contains(err.Error(), "vercel") {
-		t.Errorf("error should mention provider 'vercel', got: %v", err)
+	if !strings.Contains(err.Error(), "replicate") {
+		t.Errorf("error should mention provider 'replicate', got: %v", err)
 	}
 }
 

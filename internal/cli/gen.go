@@ -34,7 +34,7 @@ func init() {
 	genCmd.Flags().String("output-format", "png", "output format (png or jpeg)")
 	genCmd.Flags().Bool("stdout", false, "pipe raw image bytes to stdout")
 
-	genCmd.Flags().String("provider", "", "provider preset (openai, fal, vercel)")
+	genCmd.Flags().String("provider", "", "provider preset (openai, fal, replicate)")
 	genCmd.Flags().String("base-url", "", "override API base URL")
 	genCmd.Flags().String("api-key", "", "override API key")
 	genCmd.Flags().Int("retries", 0, "max retry attempts")
@@ -85,6 +85,15 @@ func runGen(cmd *cobra.Command, args []string) error {
 			} else {
 				dryRunURL = resolved.BaseURL + "/<model>"
 			}
+		} else if resolved.Adapter.Name() == "replicate" {
+			if err := validateReplicateDryRunModel(model); err != nil {
+				return err
+			}
+			if model != "" {
+				dryRunURL = resolved.BaseURL + "/models/" + model + "/predictions"
+			} else {
+				dryRunURL = resolved.BaseURL + "/models/<owner>/<model>/predictions"
+			}
 		} else if strings.HasSuffix(resolved.BaseURL, "/v1") {
 			dryRunURL = resolved.BaseURL + "/images/generations"
 		} else {
@@ -120,6 +129,18 @@ func runGen(cmd *cobra.Command, args []string) error {
 		latency: elapsed.Milliseconds(),
 	}); err != nil {
 		return imageError(err)
+	}
+	return nil
+}
+
+func validateReplicateDryRunModel(model string) error {
+	owner, name, ok := strings.Cut(model, "/")
+	if !ok || owner == "" || name == "" || strings.Contains(name, "/") {
+		return configUserErr(
+			"Replicate models must use owner/model format.",
+			"Set a model such as 'black-forest-labs/flux-schnell'.",
+			fmt.Errorf("replicate model must use owner/model format, got %q", model),
+		)
 	}
 	return nil
 }

@@ -11,7 +11,7 @@ import (
 	_ "github.com/ncxton/potaco/internal/adapter/custom"
 	_ "github.com/ncxton/potaco/internal/adapter/fal"
 	_ "github.com/ncxton/potaco/internal/adapter/openai"
-	_ "github.com/ncxton/potaco/internal/adapter/vercel"
+	_ "github.com/ncxton/potaco/internal/adapter/replicate"
 	"github.com/ncxton/potaco/internal/auth"
 )
 

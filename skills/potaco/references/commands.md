@@ -57,7 +57,7 @@ potaco status
 potaco status --json
 ```
 
-Built-in names (`openai`, `fal`, `vercel`) use preset base URLs. Any other auth name, including aliases using `--type openai`, `--type fal`, or `--type vercel`, must include `--base-url` or have `base_url` in config.
+Built-in names (`openai`, `fal`, `replicate`) use preset base URLs. Any other auth name, including aliases using `--type openai`, `--type fal`, or `--type replicate`, must include `--base-url` or have `base_url` in config.
 
 ## Generate
 
@@ -80,7 +80,7 @@ potaco edit --prompt "extend the landscape" --image photo.png --extend right=256
 potaco edit --prompt "test edit" --image input.png --dry-run
 ```
 
-Vercel does not support editing.
+Replicate does not support editing through Potaco because edit inputs are model-specific.
 
 ## Models and info
 

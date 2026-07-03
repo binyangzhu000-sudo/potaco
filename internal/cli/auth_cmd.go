@@ -47,7 +47,7 @@ func init() {
 	authAddCmd.Flags().Bool("force", false, "skip provider verification")
 	authAddCmd.Flags().String("model", "", "override the default model for this provider")
 	authAddCmd.Flags().String("base-url", "", "override API base URL for verification")
-	authAddCmd.Flags().String("type", "", "provider adapter type (openai, fal, vercel)")
+	authAddCmd.Flags().String("type", "", "provider adapter type (openai, fal, replicate)")
 
 	authCmd.AddCommand(authAddCmd)
 	authCmd.AddCommand(authRemoveCmd)

@@ -26,12 +26,12 @@ func resolveAuthProviderType(providerName, providerType string, cfg *config.Mult
 	if isKnownProvider(providerName, nil) {
 		return providerName, nil
 	}
-	return "", fmt.Errorf("provider type required for %q: use --type openai, fal, or vercel", providerName)
+	return "", fmt.Errorf("provider type required for %q: use --type openai, fal, or replicate", providerName)
 }
 
 func isAllowedAuthProviderType(providerType string) bool {
 	switch providerType {
-	case "openai", "fal", "vercel":
+	case "openai", "fal", "replicate":
 		return true
 	default:
 		return false

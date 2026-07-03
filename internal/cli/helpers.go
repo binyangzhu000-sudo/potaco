@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/ncxton/potaco/internal/adapter"
-	_ "github.com/ncxton/potaco/internal/adapter/custom" // register custom adapter
-	_ "github.com/ncxton/potaco/internal/adapter/fal"    // register fal adapter
-	_ "github.com/ncxton/potaco/internal/adapter/openai" // register openai adapter
-	_ "github.com/ncxton/potaco/internal/adapter/vercel" // register vercel adapter
+	_ "github.com/ncxton/potaco/internal/adapter/custom"    // register custom adapter
+	_ "github.com/ncxton/potaco/internal/adapter/fal"       // register fal adapter
+	_ "github.com/ncxton/potaco/internal/adapter/openai"    // register openai adapter
+	_ "github.com/ncxton/potaco/internal/adapter/replicate" // register replicate adapter
 	img "github.com/ncxton/potaco/internal/image"
 	"github.com/spf13/cobra"
 )
@@ -25,9 +25,9 @@ type providerPreset struct {
 }
 
 var providerPresets = map[string]providerPreset{
-	"openai": {BaseURL: "https://api.openai.com/v1"},
-	"fal":    {BaseURL: "https://fal.run"},
-	"vercel": {BaseURL: "https://ai-gateway.vercel.sh/v1"},
+	"openai":    {BaseURL: "https://api.openai.com/v1"},
+	"fal":       {BaseURL: "https://fal.run"},
+	"replicate": {BaseURL: "https://api.replicate.com/v1"},
 	// "custom" has no preset: users must supply a base URL.
 }
 

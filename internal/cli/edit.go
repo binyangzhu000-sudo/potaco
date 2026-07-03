@@ -42,7 +42,7 @@ func init() {
 	editCmd.Flags().Bool("stdout", false, "pipe raw image bytes to stdout")
 
 	// Provider override flags
-	editCmd.Flags().String("provider", "", "provider preset (openai, fal, vercel)")
+	editCmd.Flags().String("provider", "", "provider preset (openai, fal, replicate)")
 	editCmd.Flags().String("base-url", "", "override API base URL")
 	editCmd.Flags().String("api-key", "", "override API key")
 	editCmd.Flags().Int("retries", 0, "max retry attempts")

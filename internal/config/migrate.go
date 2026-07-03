@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+const VercelGatewayBaseURL = "https://ai-gateway.vercel.sh/v1"
+
 type migrationFunc func(*MultiProviderConfig) bool
 
 var migrations = map[int]migrationFunc{
@@ -67,7 +69,17 @@ func migrateProviderTypes(cfg *MultiProviderConfig) bool {
 	changed := false
 	for name, pc := range cfg.Providers {
 		providerType := ResolveProviderType(name, pc)
+		if name == "vercel" || providerType == "vercel" {
+			providerType = "openai"
+			if pc.BaseURL == "" {
+				pc.BaseURL = VercelGatewayBaseURL
+			}
+		}
 		if pc.Type == providerType {
+			if cfg.Providers[name].BaseURL != pc.BaseURL {
+				cfg.Providers[name] = pc
+				changed = true
+			}
 			continue
 		}
 		pc.Type = providerType
@@ -95,7 +107,7 @@ func ProviderRequiresBaseURL(providerName, providerType string) bool {
 		return true
 	}
 	switch providerName {
-	case "openai", "fal", "vercel":
+	case "openai", "fal", "replicate":
 		return false
 	default:
 		return true

@@ -2,12 +2,12 @@
 name: potaco
 version: 1.5.0
 description: |
-  Use when you want to generate images from text prompts, edit existing images, perform inpainting or outpainting, set up provider credentials, discover models, or troubleshoot potaco CLI failures. Covers OpenAI, fal, Vercel AI Gateway, and custom OpenAI-compatible providers.
+  Use when you want to generate images from text prompts, edit existing images, perform inpainting or outpainting, set up provider credentials, discover models, or troubleshoot potaco CLI failures. Covers OpenAI, fal, Replicate, and custom OpenAI-compatible providers.
 ---
 
 # Potaco CLI
 
-Potaco generates and edits images through OpenAI, fal, Vercel AI Gateway, and custom OpenAI-compatible providers.
+Potaco generates and edits images through OpenAI, fal, Replicate, and custom OpenAI-compatible providers.
 
 ## Non-negotiable security rules
 
@@ -49,7 +49,7 @@ Preferred user-run credential setup:
 potaco auth add <provider>
 ```
 
-Available built-in providers: `openai`, `fal`, `vercel`, `custom`. `custom` and non-built-in provider names also prompt for base URL. If no provider is configured, launch auth only when the user explicitly asks you to start that flow; otherwise instruct them to run it themselves.
+Available built-in providers: `openai`, `fal`, `replicate`, `custom`. `custom` and non-built-in provider names also prompt for base URL. Vercel AI Gateway can be configured as an OpenAI-compatible alias with `--type openai --base-url https://ai-gateway.vercel.sh/v1`. If no provider is configured, launch auth only when the user explicitly asks you to start that flow; otherwise instruct them to run it themselves.
 
 ## On-demand references
 

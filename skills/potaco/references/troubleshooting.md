@@ -31,7 +31,7 @@ Error: No active provider configured.
 Hint: Run 'potaco auth add <provider>' to connect one.
 ```
 
-Fix: tell the user to run `potaco auth add openai` (or `fal`/`vercel`) interactively unless they explicitly asked you to configure credentials.
+Fix: tell the user to run `potaco auth add openai` (or `fal`/`replicate`) interactively unless they explicitly asked you to configure credentials.
 
 #### "No API key found for the active provider"
 
@@ -67,10 +67,10 @@ Fix: if safe, check `~/.potaco/debug.log` for the raw error. Common causes:
 
 Same as generation but for the edit endpoint. Also check that the source image file exists and is a valid PNG/JPEG/WebP.
 
-#### "Image editing is not supported by the Vercel AI Gateway provider"
+#### "Image editing is not supported by the Replicate provider"
 
 ```
-Error: Image editing is not supported by the Vercel AI Gateway provider.
+Error: Image editing is not supported by the Replicate provider.
 Hint: Use 'potaco use openai' or 'potaco use fal' to switch to a provider
 that supports editing.
 ```
@@ -117,10 +117,10 @@ Fix: try a different model or inspect the debug log if safe.
 #### "Unknown provider: <name>"
 
 ```
-Error: unknown provider: foo (available: [custom fal openai vercel])
+Error: unknown provider: foo (available: [custom fal openai replicate])
 ```
 
-Fix: Use one of the registered provider names: `openai`, `fal`, `vercel`, or `custom`.
+Fix: Use one of the registered provider names: `openai`, `fal`, `replicate`, or `custom`.
 
 #### "A base URL is required for custom provider aliases."
 

@@ -41,10 +41,10 @@ func TestAuthAddRequiresBaseURLForAliases(t *testing.T) {
 		{name: "custom", providerName: "custom", providerType: "openai", want: true},
 		{name: "openai alias", providerName: "staging-openai", providerType: "openai", want: true},
 		{name: "fal alias", providerName: "staging-fal", providerType: "fal", want: true},
-		{name: "vercel alias", providerName: "staging-vercel", providerType: "vercel", want: true},
+		{name: "replicate alias", providerName: "staging-replicate", providerType: "replicate", want: true},
 		{name: "openai built-in", providerName: "openai", providerType: "openai", want: false},
 		{name: "fal built-in", providerName: "fal", providerType: "fal", want: false},
-		{name: "vercel built-in", providerName: "vercel", providerType: "vercel", want: false},
+		{name: "replicate built-in", providerName: "replicate", providerType: "replicate", want: false},
 	}
 
 	for _, tt := range tests {
@@ -94,6 +94,53 @@ func TestPromptModelCancelsWhenNoModels(t *testing.T) {
 	}
 	if !strings.Contains(string(out), " Unable to find any image generation models.") {
 		t.Fatalf("empty discovery output = %q, want unable message", string(out))
+	}
+}
+
+func TestRunAuthAddFallsBackToManualModelWhenDiscoveryFails(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	oldInputPrompt := runInputPrompt
+	oldConfirmPrompt := runConfirmPrompt
+	defer func() {
+		runInputPrompt = oldInputPrompt
+		runConfirmPrompt = oldConfirmPrompt
+	}()
+
+	runInputPrompt = func(label, placeholder string, secret bool) (string, error) {
+		switch {
+		case strings.Contains(label, "base URL"):
+			return "", nil
+		case strings.Contains(label, "API key"):
+			return "r8_test", nil
+		case strings.Contains(label, "model"):
+			return "black-forest-labs/flux-schnell", nil
+		default:
+			return "", nil
+		}
+	}
+	runConfirmPrompt = func(label string) (bool, error) {
+		return true, nil
+	}
+
+	err := RunAuthAdd("replicate")
+	if err != nil {
+		t.Fatalf("RunAuthAdd replicate: %v", err)
+	}
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("init auth: %v", err)
+	}
+	cfg, err := mgr.LoadConfig()
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	pc, ok := cfg.Providers["replicate"]
+	if !ok {
+		t.Fatal("replicate provider should be configured")
+	}
+	if pc.Model != "black-forest-labs/flux-schnell" {
+		t.Fatalf("model = %q, want black-forest-labs/flux-schnell", pc.Model)
 	}
 }
 

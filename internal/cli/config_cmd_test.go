@@ -569,27 +569,27 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 		check func(t *testing.T, pc config.ProviderConfig)
 	}{
 		{
-			key:   "providers.vercel.model",
-			value: "openai/gpt-image-2",
+			key:   "providers.replicate.model",
+			value: "black-forest-labs/flux-schnell",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
-				if pc.Model != "openai/gpt-image-2" {
-					t.Fatalf("model = %q, want openai/gpt-image-2", pc.Model)
+				if pc.Model != "black-forest-labs/flux-schnell" {
+					t.Fatalf("model = %q, want black-forest-labs/flux-schnell", pc.Model)
 				}
 			},
 		},
 		{
-			key:   "providers.vercel.base_url",
-			value: "https://gateway.ai/v1/",
+			key:   "providers.replicate.base_url",
+			value: "https://api.replicate.com/v1/",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
-				if pc.BaseURL != "https://gateway.ai/v1" {
+				if pc.BaseURL != "https://api.replicate.com/v1" {
 					t.Fatalf("base_url = %q, want trimmed URL", pc.BaseURL)
 				}
 			},
 		},
 		{
-			key:   "providers.vercel.retries",
+			key:   "providers.replicate.retries",
 			value: "5",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
@@ -599,7 +599,7 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 			},
 		},
 		{
-			key:   "providers.vercel.timeout",
+			key:   "providers.replicate.timeout",
 			value: "75",
 			check: func(t *testing.T, pc config.ProviderConfig) {
 				t.Helper()
@@ -615,8 +615,8 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 				ActiveProvider: "openai",
 				ActiveModel:    "gpt-image-2",
 				Providers: map[string]config.ProviderConfig{
-					"openai": {Model: "gpt-image-2", Retries: 2, Timeout: 120},
-					"vercel": {Model: "old", Retries: 1, Timeout: 30},
+					"openai":    {Model: "gpt-image-2", Retries: 2, Timeout: 120},
+					"replicate": {Model: "old", Retries: 1, Timeout: 30},
 				},
 			})
 
@@ -629,7 +629,7 @@ func TestConfigSetKeyValueExplicitProviderFields(t *testing.T) {
 			if err != nil {
 				t.Fatalf("load config: %v", err)
 			}
-			tc.check(t, cfg.Providers["vercel"])
+			tc.check(t, cfg.Providers["replicate"])
 		})
 	}
 }

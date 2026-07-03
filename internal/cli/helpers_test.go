@@ -9,7 +9,7 @@ import (
 
 func TestAllProvidersRegistered(t *testing.T) {
 	names := adapter.List()
-	want := []string{"custom", "fal", "openai", "vercel"}
+	want := []string{"custom", "fal", "openai", "replicate"}
 	if len(names) != len(want) {
 		t.Fatalf("registered providers = %v, want %v", names, want)
 	}
@@ -27,13 +27,13 @@ func TestAllProvidersRegistered(t *testing.T) {
 	}
 }
 
-func TestVercelPresetExists(t *testing.T) {
-	preset, ok := getProviderPreset("vercel")
+func TestReplicatePresetExists(t *testing.T) {
+	preset, ok := getProviderPreset("replicate")
 	if !ok {
-		t.Fatal("vercel preset not found")
+		t.Fatal("replicate preset not found")
 	}
 	if preset.BaseURL == "" {
-		t.Error("vercel preset BaseURL should not be empty")
+		t.Error("replicate preset BaseURL should not be empty")
 	}
 }
 
@@ -55,9 +55,9 @@ func TestProviderPresetsNoCustomEntry(t *testing.T) {
 
 func TestProviderPresetsOnlyKnownProviders(t *testing.T) {
 	want := map[string]bool{
-		"openai": true,
-		"fal":    true,
-		"vercel": true,
+		"openai":    true,
+		"fal":       true,
+		"replicate": true,
 	}
 	for name := range providerPresets {
 		if !want[name] {

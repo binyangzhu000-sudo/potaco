@@ -87,7 +87,7 @@ func TestStoreList(t *testing.T) {
 
 	store.Set("openai", "sk-1")
 	store.Set("fal", "sk-2")
-	store.Set("vercel", "sk-3")
+	store.Set("replicate", "r8-3")
 
 	providers := store.List()
 	if len(providers) != 3 {
@@ -98,7 +98,7 @@ func TestStoreList(t *testing.T) {
 	for _, p := range providers {
 		found[p] = true
 	}
-	if !found["openai"] || !found["fal"] || !found["vercel"] {
+	if !found["openai"] || !found["fal"] || !found["replicate"] {
 		t.Errorf("List missing providers, got: %v", providers)
 	}
 }

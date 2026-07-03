@@ -32,13 +32,14 @@ Security:
 
 There is no provider preset model. Use `potaco models` or `potaco config set model <model>`.
 Generation capability is assumed available. Edit capability is not auto-detected; configure it per model with `potaco config set model.edit true` or `potaco config set providers.<name>.models.<model>.edit true`.
+For Replicate, set the model manually in `owner/model` format.
 
 ### Base URL
 
 1. `--base-url` CLI flag
 2. `POTACO_BASE_URL` env var
 3. `base_url` from the provider config in config file
-4. Provider preset default (openai: `https://api.openai.com/v1`, fal: `https://fal.run`, vercel: `https://ai-gateway.vercel.sh/v1`)
+4. Provider preset default (openai: `https://api.openai.com/v1`, fal: `https://fal.run`, replicate: `https://api.replicate.com/v1`)
 5. Empty (custom and non-built-in provider aliases have no usable setup preset; error if not configured)
 
 For `custom` and any non-built-in provider name, the base URL is required during setup, then persisted. Confirm remote custom or alias endpoints are trusted before saving.
@@ -113,7 +114,7 @@ Shows config path, active provider/model, and per-provider model/base URL/retrie
 
 ```sh
 potaco config set model gpt-image-2
-potaco config set providers.vercel.model openai/gpt-image-2
+potaco config set providers.replicate.model black-forest-labs/flux-schnell
 potaco config set model.edit true
 potaco config set providers.openai.models.gpt-image-2.edit true
 potaco config set base_url https://api.example.com/v1
@@ -159,7 +160,7 @@ Presets store only a base URL:
 |----------|----------|
 | openai | `https://api.openai.com/v1` |
 | fal | `https://fal.run` |
-| vercel | `https://ai-gateway.vercel.sh/v1` |
+| replicate | `https://api.replicate.com/v1` |
 | custom | (no preset; user-supplied) |
 
 No preset default model exists.

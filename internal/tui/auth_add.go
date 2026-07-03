@@ -59,11 +59,16 @@ func RunAuthAdd(providerName string) error {
 	models, discoverErr := ad.DiscoverModels(context.Background())
 	if discoverErr != nil {
 		printUnableToFindModels()
-		return nil
-	}
-	selected, err = promptModel(providerName, models)
-	if err != nil {
-		return normalizeCancel(err)
+		modelID, err := promptManualModel()
+		if err != nil {
+			return normalizeCancel(err)
+		}
+		selected = modelSelection{ID: modelID}
+	} else {
+		selected, err = promptModel(providerName, models)
+		if err != nil {
+			return normalizeCancel(err)
+		}
 	}
 
 	return addProvider(providerName, providerType, apiKey, baseURL, selected.ID, selected.Edit)
@@ -130,7 +135,7 @@ func ensureProviderType(providerName string) (string, error) {
 	options := []promptOption{
 		{Label: "OpenAI", Value: "openai"},
 		{Label: "fal", Value: "fal"},
-		{Label: "Vercel AI Gateway", Value: "vercel"},
+		{Label: "Replicate", Value: "replicate"},
 	}
 	providerType, err := runSelectPrompt("Select provider type:", options)
 	if err != nil {
@@ -207,6 +212,22 @@ func promptModel(providerName string, models []adapter.Model) (modelSelection, e
 		return modelSelection{}, errCancelled
 	}
 	return PickModel(providerName, models)
+}
+
+func promptManualModel() (string, error) {
+	modelID, err := runInputPrompt("Enter model ID:", "", false)
+	if err != nil {
+		if isCancelled(err) {
+			printCancelled()
+			return "", errCancelled
+		}
+		return "", fmt.Errorf("model input: %w", err)
+	}
+	modelID = strings.TrimSpace(modelID)
+	if modelID == "" {
+		return "", fmt.Errorf("model ID is required")
+	}
+	return modelID, nil
 }
 
 func promptModelEditCapable(modelID string) (bool, error) {

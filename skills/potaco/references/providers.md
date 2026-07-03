@@ -1,14 +1,14 @@
 # Providers
 
-Potaco supports built-in `openai`, `fal`, `vercel`, plus aliases and `custom` endpoints.
+Potaco supports built-in `openai`, `fal`, `replicate`, plus aliases and `custom` endpoints.
 
 ## Provider Support Matrix
 
-| Feature | openai | fal | vercel | custom |
+| Feature | openai | fal | replicate | custom |
 |---------|--------|-----|--------|--------|
 | Generation | Yes | Yes | Yes | Yes |
 | Editing | Yes | Yes | No | Yes |
-| Model discovery | GET `/v1/models` | GET `api.fal.ai/v1/models` | GET `/v1/models` | GET `/v1/models` |
+| Model discovery | GET `/v1/models` | GET `api.fal.ai/v1/models` | Manual `owner/model` config | GET `/v1/models` |
 | Auth header | `Bearer <key>` | `Key <key>` | `Bearer <key>` | `Bearer <key>` |
 | Requires `--base-url` | No | No | No | Yes |
 
@@ -18,12 +18,14 @@ Built-in provider names use preset base URLs. Any other provider name, including
 
 - `openai`: base `https://api.openai.com/v1`, bearer auth, gen/edit via Images API, discovery filters to known image IDs (`gpt-image-2`).
 - `fal`: base `https://fal.run`, discovery `https://api.fal.ai/v1/models?category=image`, auth `Key <api-key>`, edits use `<model-id>/image-to-image`.
-- `vercel`: base `https://ai-gateway.vercel.sh/v1`, bearer auth, generation only, discovery filters `type == "image"`, model IDs use `provider/model`.
+- `replicate`: base `https://api.replicate.com/v1`, bearer auth, generation only, model IDs use `owner/model` and generation posts to `/models/{owner}/{model}/predictions`. Configure the model manually with `potaco config set model <owner/model>`.
 - `custom`: no default base URL, bearer auth, assumes OpenAI-compatible `/v1/images/generations`, `/v1/images/edits`, and `/v1/models`.
 
-Vercel verification:
-1. `GET /v1/models` to confirm the endpoint is reachable (5xx = fail).
-2. `GET /v1/models/openai/gpt-image-2/endpoints` to validate the API key (401/403 = invalid).
+Vercel AI Gateway is OpenAI-compatible. Configure it as an alias:
+
+```sh
+potaco auth add vercel --type openai --api-key <key> --base-url https://ai-gateway.vercel.sh/v1
+```
 
 ## Custom provider security
 

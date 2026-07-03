@@ -269,48 +269,62 @@ func TestGenDryRunFalProvider(t *testing.T) {
 	}
 }
 
-func TestGenDryRunVercelProvider(t *testing.T) {
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+func TestGenDryRunReplicateProvider(t *testing.T) {
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 	resetGenCmdFlags(t)
 	t.Cleanup(func() { resetGenCmdFlags(t) })
 
 	var buf bytes.Buffer
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
-	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "vercel", "--base-url", "https://ai-gateway.vercel.sh/v1"})
+	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "replicate", "--base-url", "https://api.replicate.com/v1"})
 	if err := rootCmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 
 	output := buf.String()
 	if !strings.Contains(output, "Bearer [REDACTED]") {
-		t.Errorf("dry-run should show 'Bearer [REDACTED]' for vercel, got: %s", output)
+		t.Errorf("dry-run should show 'Bearer [REDACTED]' for replicate, got: %s", output)
 	}
-	if !strings.Contains(output, "images/generations") {
-		t.Errorf("dry-run should show images/generations URL, got: %s", output)
+	if !strings.Contains(output, "models/black-forest-labs/flux-schnell/predictions") {
+		t.Errorf("dry-run should show Replicate predictions URL, got: %s", output)
 	}
 }
 
-// TestGenDryRunVercelProviderPresetNoBaseURL verifies that the Vercel provider
-// preset includes /v1 in the base URL so that the generate endpoint URL is
-// constructed correctly even without an explicit --base-url override.
-// This is a regression test for a 404 bug where the preset was missing /v1.
-func TestGenDryRunVercelProviderPresetNoBaseURL(t *testing.T) {
-	setupAuthProviderForProvider(t, "vercel", "vkey", "openai/gpt-image-2")
+func TestGenDryRunReplicateProviderPresetNoBaseURL(t *testing.T) {
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "black-forest-labs/flux-schnell")
 	resetGenCmdFlags(t)
 	t.Cleanup(func() { resetGenCmdFlags(t) })
 
 	var buf bytes.Buffer
 	rootCmd.SetOut(&buf)
 	rootCmd.SetErr(&buf)
-	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "vercel"})
+	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "replicate"})
 	if err := rootCmd.Execute(); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 
 	output := buf.String()
-	if !strings.Contains(output, "ai-gateway.vercel.sh/v1/images/generations") {
-		t.Errorf("dry-run should show full URL with /v1/images/generations from preset (no --base-url), got: %s", output)
+	if !strings.Contains(output, "api.replicate.com/v1/models/black-forest-labs/flux-schnell/predictions") {
+		t.Errorf("dry-run should show full URL with Replicate preset, got: %s", output)
+	}
+}
+
+func TestGenDryRunReplicateRejectsInvalidModelID(t *testing.T) {
+	setupAuthProviderForProvider(t, "replicate", "r8_key", "flux-schnell")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "test", "--dry-run", "--provider", "replicate"})
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Fatal("expected invalid model ID error")
+	}
+	if !strings.Contains(err.Error(), "owner/model") {
+		t.Fatalf("error = %v, want owner/model", err)
 	}
 }
 

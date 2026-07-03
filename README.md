@@ -9,14 +9,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Latest Release](https://img.shields.io/github/v/release/ncxton/potaco)](https://github.com/ncxton/potaco/releases/latest)
 
-Potaco is a Go CLI for image generation and editing via multiple AI image providers. Connect to OpenAI, fal, Vercel AI Gateway, or any OpenAI-compatible API via the custom provider.
+Potaco is a Go CLI for image generation and editing via multiple AI image providers. Connect to OpenAI, fal, Replicate, or any OpenAI-compatible API via the custom provider.
 
 > [!WARNING]
 > This project is still in **beta**. Therefore, critical breakages or bugs are to be expected. Use at your own risk, and please report any issues you encounter.
 
 ## Features
 
-- **Multi-provider** support for OpenAI, fal, Vercel AI Gateway, and custom OpenAI-compatible endpoints
+- **Multi-provider** support for OpenAI, fal, Replicate, and custom OpenAI-compatible endpoints
 - **Encrypted credentials** stored locally
 - **Auth management** with `auth add/remove/list` commands
 - **Provider switching** with `potaco use <provider>`
@@ -172,9 +172,10 @@ Connect providers, add API keys, and manage credentials. Credentials are encrypt
 potaco auth add openai                        # interactive TUI flow
 potaco auth add openai --api-key sk-xxx       # non-interactive
 potaco auth add fal --api-key <key>           # connect fal
-potaco auth add vercel --api-key <key>        # connect Vercel AI Gateway
+potaco auth add replicate --api-key <key>     # connect Replicate
 potaco auth add custom --api-key <key> --base-url <url>  # connect any OpenAI-compatible endpoint
 potaco auth add openrouter --type openai --api-key <key> --base-url <url>  # named OpenAI-style endpoint
+potaco auth add vercel --type openai --api-key <key> --base-url https://ai-gateway.vercel.sh/v1  # Vercel AI Gateway
 potaco auth add staging-openai --type openai --api-key <key> --base-url <url>  # named provider using a built-in adapter type
 potaco auth remove openai                     # disconnect a provider
 potaco auth list                               # list connected providers
@@ -223,7 +224,7 @@ Manage per-provider settings stored in `~/.potaco/config.yaml`. API keys are sto
 
 ```sh
 potaco config set model gpt-image-2                         # change active provider model
-potaco config set providers.vercel.model openai/gpt-image-2 # set a provider model
+potaco config set providers.replicate.model black-forest-labs/flux-schnell # set a provider model
 potaco config set model.edit true                           # mark active provider model edit capable
 potaco config set providers.openai.models.gpt-image-2.edit true # mark a specific model edit capable
 potaco config set base_url https://api.example.com/v1        # set active provider base URL
@@ -302,7 +303,7 @@ providers:
     timeout: 120
 ```
 
-The `base_url` field is optional for built-in provider names (`openai`, `fal`, `vercel`) and overrides their preset URL. It is required for any other provider name, including `custom` and aliases that use a built-in adapter type.
+The `base_url` field is optional for built-in provider names (`openai`, `fal`, `replicate`) and overrides their preset URL. It is required for any other provider name, including `custom` and aliases that use a built-in adapter type.
 
 API keys are stored separately in `~/.potaco/credentials.enc`, encrypted with a machine-derived key.
 Update check metadata is stored separately in `~/.potaco/.potaco.json`.
@@ -311,7 +312,7 @@ Update check metadata is stored separately in `~/.potaco/.potaco.json`.
 
 | Variable | Description |
 |----------|-------------|
-| `POTACO_PROVIDER` | Active provider name (e.g., `openai`, `fal`, `vercel`, `custom`) |
+| `POTACO_PROVIDER` | Active provider name (e.g., `openai`, `fal`, `replicate`, `custom`) |
 | `POTACO_API_KEY` | API key for the active provider |
 | `POTACO_MODEL` | Default model for the active provider |
 | `POTACO_BASE_URL` | Override the provider's base URL (required for `custom` and provider aliases) |
@@ -327,7 +328,9 @@ The known provider names below ship with preset base URLs. Any other auth name, 
 |----------|-----------|--------------|
 | `openai` | Bearer | Yes |
 | `fal` | Key | Yes |
-| `vercel` | Bearer | No |
+| `replicate` | Bearer | No |
+
+Replicate model discovery is not automatic; configure an image model ID manually in `owner/model` format, for example `potaco config set model black-forest-labs/flux-schnell`.
 
 ## Contributing
 

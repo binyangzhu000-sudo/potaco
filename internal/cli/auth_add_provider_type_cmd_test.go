@@ -59,7 +59,7 @@ func TestAuthAddCustomNamedProviderWithTypeAndBaseURL(t *testing.T) {
 }
 
 func TestAuthAddAliasWithBuiltInTypeRequiresBaseURL(t *testing.T) {
-	tests := []string{"openai", "fal", "vercel"}
+	tests := []string{"openai", "fal", "replicate"}
 	for _, providerType := range tests {
 		t.Run(providerType, func(t *testing.T) {
 			newAuthTest(t)
@@ -212,9 +212,9 @@ func TestShouldRunInteractiveAuthAdd(t *testing.T) {
 			want:             true,
 		},
 		{
-			name:             "vercel alias without base URL prompts in interactive mode",
-			providerName:     "staging-vercel",
-			providerTypeFlag: "vercel",
+			name:             "replicate alias without base URL prompts in interactive mode",
+			providerName:     "staging-replicate",
+			providerTypeFlag: "replicate",
 			apiKey:           "sk-test",
 			interactive:      true,
 			want:             true,
