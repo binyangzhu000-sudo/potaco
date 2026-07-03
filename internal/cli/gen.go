@@ -21,14 +21,13 @@ func init() {
 	_ = genCmd.MarkFlagRequired("prompt")
 
 	genCmd.Flags().String("model", "", "model to use (e.g., gpt-image-2)")
-	genCmd.Flags().String("size", "1024x1024", "image dimensions (WxH)")
-	genCmd.Flags().String("quality", "auto", "image quality (low, medium, high, or auto)")
-	genCmd.Flags().Int("n", 1, "number of images to generate")
-
-	genCmd.Flags().Int("seed", 0, "reproducibility seed")
-	genCmd.Flags().Float64("guidance-scale", 0, "guidance scale")
-	genCmd.Flags().String("negative-prompt", "", "negative prompt")
-	genCmd.Flags().String("response-format", "b64_json", "response format (url or b64_json)")
+	genCmd.Flags().String("size", "", "override configured image dimensions (WxH)")
+	genCmd.Flags().String("quality", "", "override configured image quality")
+	genCmd.Flags().Int("n", 0, "override configured number of images")
+	genCmd.Flags().Int("seed", 0, "override configured reproducibility seed")
+	genCmd.Flags().Float64("guidance-scale", 0, "override configured guidance scale")
+	genCmd.Flags().String("negative-prompt", "", "override configured negative prompt")
+	genCmd.Flags().String("response-format", "", "override configured response format (url or b64_json)")
 
 	genCmd.Flags().StringP("output", "o", "", "output file path")
 	genCmd.Flags().String("output-format", "png", "output format (png or jpeg)")
@@ -63,17 +62,18 @@ func runGen(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	model := resolved.Model
+	params := generationParametersFromFlags(cmd, resolved.Parameters)
 
 	req := adapter.GenerateRequest{
 		Prompt:         prompt,
 		Model:          model,
-		Size:           flagString(cmd, "size"),
-		Quality:        flagString(cmd, "quality"),
-		N:              flagInt(cmd, "n"),
-		ResponseFormat: flagString(cmd, "response-format"),
-		Seed:           flagInt(cmd, "seed"),
-		GuidanceScale:  flagFloat64(cmd, "guidance-scale"),
-		NegativePrompt: flagString(cmd, "negative-prompt"),
+		Size:           params.Size,
+		Quality:        params.Quality,
+		N:              params.N,
+		ResponseFormat: params.ResponseFormat,
+		Seed:           params.Seed,
+		GuidanceScale:  params.GuidanceScale,
+		NegativePrompt: params.NegativePrompt,
 	}
 
 	dryRun := flagBool(cmd, "dry-run")

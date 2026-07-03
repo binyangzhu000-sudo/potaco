@@ -272,6 +272,11 @@ func addProviderSelection(providerName, providerType, apiKey, baseURL string, se
 				return fmt.Errorf("set model metadata: %w", err)
 			}
 		}
+		if selected.Parameters != (config.ModelParameters{}) {
+			if err := mgr.SetModelParameters(providerName, selected.ID, selected.Parameters); err != nil {
+				return fmt.Errorf("set model parameters: %w", err)
+			}
+		}
 	}
 	printSuccess("Provider '%s' added successfully.", providerName)
 	return nil

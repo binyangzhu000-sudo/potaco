@@ -25,7 +25,6 @@ Potaco is a Go CLI for image generation and editing via multiple AI image provid
 - **Edit** existing images with inpainting (mask-based) and outpainting (canvas extension)
 - **Status** and **models** commands to inspect current state and available models
 - **Interactive TUI** with hand-crafted prompts for auth, model selection, and provider switching
-- **Info** inspect image metadata (dimensions, format, file size, color model)
 - **Retry** with exponential backoff on rate-limit and server errors
 - **JSON output** for scripting and piping
 - **Dry-run mode** to validate requests without calling the API
@@ -94,13 +93,13 @@ Generate new images from a text prompt.
 |------|------|----------|---------|-------------|
 | `--prompt`, `-p` | string | yes | | Text description of the desired image(s) |
 | `--model` | string | no | from config | Model to use (e.g., `gpt-image-2`) |
-| `--size` | string | no | `1024x1024` | Image dimensions (WxH) |
-| `--quality` | string | no | `auto` | Image quality (`low`, `medium`, `high`, or `auto`) |
-| `--n` | int | no | `1` | Number of images to generate |
-| `--seed` | int | no | `0` | Reproducibility seed |
-| `--guidance-scale` | float | no | `0` | Guidance scale |
-| `--negative-prompt` | string | no | | Negative prompt |
-| `--response-format` | string | no | `b64_json` | Response format (`url` or `b64_json`) |
+| `--size` | string | no | from model config | Override image dimensions (WxH) |
+| `--quality` | string | no | from model config | Override image quality (`low`, `medium`, `high`, or `auto`) |
+| `--n` | int | no | from model config | Override number of images to generate |
+| `--seed` | int | no | from model config | Override reproducibility seed |
+| `--guidance-scale` | float | no | from model config | Override guidance scale |
+| `--negative-prompt` | string | no | from model config | Override negative prompt |
+| `--response-format` | string | no | from model config | Override response format (`url` or `b64_json`) |
 | `--output`, `-o` | string | no | auto | Output file path (auto: `potaco-YYYYMMDD-HHMMSS.png`) |
 | `--output-format` | string | no | `png` | Output format (`png` or `jpeg`) |
 | `--stdout` | bool | no | `false` | Pipe raw image bytes to stdout |
@@ -116,8 +115,12 @@ Generate new images from a text prompt.
 
 ```sh
 potaco gen --prompt "a red fox in a forest"
-potaco gen --prompt "a cityscape at night" --size 1536x1024 --quality high --n 2
-potaco gen --prompt "portrait of a woman" --seed 42 --json
+potaco config set model.parameters.size 1536x1024
+potaco config set model.parameters.quality high
+potaco gen --prompt "a cityscape at night"
+potaco config set model.parameters.seed 42
+potaco gen --prompt "portrait of a woman" --json
+potaco gen --prompt "portrait of a woman" --size 1024x1792 --quality medium
 potaco gen --prompt "test" --dry-run
 potaco gen --prompt "test" --provider fal --api-key <key> --dry-run
 ```
@@ -135,9 +138,9 @@ Edit an existing image with inpainting (mask-based editing) or outpainting (canv
 | `--mask-circle` | string | no | | Circular mask: `x,y,r` in pixels |
 | `--extend` | string | no | | Outpaint: `top=N,bottom=N,left=N,right=N` or `all=N` |
 | `--model` | string | no | from config | Model to use |
-| `--size` | string | no | `1024x1024` | Image dimensions (WxH) |
-| `--n` | int | no | `1` | Number of images to generate |
-| `--response-format` | string | no | `b64_json` | Response format (`url` or `b64_json`) |
+| `--size` | string | no | from model config | Override image dimensions (WxH) |
+| `--n` | int | no | from model config | Override number of images to generate |
+| `--response-format` | string | no | from model config | Override response format (`url` or `b64_json`) |
 | `--output`, `-o` | string | no | auto | Output file path |
 | `--output-format` | string | no | `png` | Output format (`png` or `jpeg`) |
 | `--stdout` | bool | no | `false` | Pipe raw image bytes to stdout |
@@ -226,12 +229,26 @@ potaco config set model gpt-image-2                         # change active prov
 potaco config set providers.replicate.model black-forest-labs/flux-schnell # set a provider model
 potaco config set model.edit true                           # mark active provider model edit capable
 potaco config set providers.openai.models.gpt-image-2.edit true # mark a specific model edit capable
+potaco config set model.parameters.size 1536x1024            # set active model image size
+potaco config set model.parameters.quality high              # set active model quality
+potaco config set model.parameters.n 2                       # set active model output count
+potaco config set model.parameters.response_format url       # set active model response format
+potaco config set model.parameters.seed 42                   # set active model seed
+potaco config set model.parameters.guidance_scale 7.5        # set active model guidance
+potaco config set model.parameters.negative_prompt blurry    # set active model negative prompt
 potaco config set base_url https://api.example.com/v1        # set active provider base URL
 potaco config set retries 3                                 # set active provider retries
 potaco config set timeout 120                               # set active provider timeout in seconds
 potaco config set auto_update false                         # disable automatic update prompts
 potaco config show                                           # print raw config.yaml
 ```
+
+Generation and edit parameters are stored per model under
+`providers.<name>.models.<model>.parameters`. Command flags such as `--size`,
+`--quality`, and `--response-format` still work and override the model
+configuration for that run. `potaco edit` warns when generation-only parameters
+such as `quality`, `seed`, `guidance_scale`, or `negative_prompt` are configured
+but not applied to edit requests.
 
 ### `potaco version` -- Print version
 

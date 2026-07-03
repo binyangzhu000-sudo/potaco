@@ -114,6 +114,94 @@ func TestGenDryRunBodyUsesLowercaseJSONKeys(t *testing.T) {
 	}
 }
 
+func TestGenDryRunUsesConfiguredModelParameters(t *testing.T) {
+	setupAuthProvider(t, "sk-test")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.size", "1536x1024"},
+		{"config", "set", "model.parameters.quality", "high"},
+		{"config", "set", "model.parameters.n", "2"},
+		{"config", "set", "model.parameters.response_format", "url"},
+		{"config", "set", "model.parameters.seed", "42"},
+		{"config", "set", "model.parameters.guidance_scale", "7.5"},
+		{"config", "set", "model.parameters.negative_prompt", "blurry"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "a cat", "--dry-run"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("gen --dry-run: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{`"size": "1536x1024"`, `"quality": "high"`, `"n": 2`, `"response_format": "url"`, `"seed": 42`, `"guidance_scale": 7.5`, `"negative_prompt": "blurry"`} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing %s:\n%s", want, output)
+		}
+	}
+}
+
+func TestGenDryRunFlagsOverrideConfiguredModelParameters(t *testing.T) {
+	setupAuthProvider(t, "sk-test")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.size", "1536x1024"},
+		{"config", "set", "model.parameters.quality", "high"},
+		{"config", "set", "model.parameters.n", "2"},
+		{"config", "set", "model.parameters.response_format", "url"},
+		{"config", "set", "model.parameters.seed", "42"},
+		{"config", "set", "model.parameters.guidance_scale", "7.5"},
+		{"config", "set", "model.parameters.negative_prompt", "blurry"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{
+		"gen",
+		"--prompt", "a cat",
+		"--size", "1024x1792",
+		"--quality", "medium",
+		"--n", "1",
+		"--response-format", "b64_json",
+		"--seed", "99",
+		"--guidance-scale", "3.25",
+		"--negative-prompt", "rain",
+		"--dry-run",
+	})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("gen --dry-run: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{`"size": "1024x1792"`, `"quality": "medium"`, `"n": 1`, `"response_format": "b64_json"`, `"seed": 99`, `"guidance_scale": 3.25`, `"negative_prompt": "rain"`} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing override %s:\n%s", want, output)
+		}
+	}
+	for _, stale := range []string{`"size": "1536x1024"`, `"quality": "high"`, `"n": 2`, `"response_format": "url"`, `"seed": 42`, `"guidance_scale": 7.5`, `"negative_prompt": "blurry"`} {
+		if strings.Contains(output, stale) {
+			t.Fatalf("dry-run output contains configured value despite flag override %s:\n%s", stale, output)
+		}
+	}
+}
+
 func TestGenCommandMissingConfigError(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
@@ -172,7 +260,8 @@ func resetGenCmdFlags(t *testing.T) {
 	t.Helper()
 	flags := genCmd.Flags()
 	for _, name := range []string{"dry-run", "prompt", "model", "output", "stdout",
-		"provider", "base-url", "api-key", "retries", "timeout"} {
+		"provider", "base-url", "api-key", "retries", "timeout",
+		"size", "quality", "n", "seed", "guidance-scale", "negative-prompt", "response-format"} {
 		if fl := flags.Lookup(name); fl != nil {
 			if err := flags.Set(name, fl.DefValue); err != nil {
 				t.Fatalf("reset gen flag %s: %v", name, err)

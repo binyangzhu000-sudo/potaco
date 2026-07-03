@@ -15,9 +15,46 @@ type ProviderConfig struct {
 }
 
 type ModelConfig struct {
-	Edit        bool   `yaml:"edit"`
-	DisplayName string `yaml:"display_name,omitempty"`
-	Custom      bool   `yaml:"custom,omitempty"`
+	Edit        bool            `yaml:"edit"`
+	DisplayName string          `yaml:"display_name,omitempty"`
+	Custom      bool            `yaml:"custom,omitempty"`
+	Parameters  ModelParameters `yaml:"parameters,omitempty"`
+}
+
+type ModelParameters struct {
+	Size           string  `yaml:"size,omitempty"`
+	Quality        string  `yaml:"quality,omitempty"`
+	N              int     `yaml:"n,omitempty"`
+	ResponseFormat string  `yaml:"response_format,omitempty"`
+	Seed           int     `yaml:"seed,omitempty"`
+	GuidanceScale  float64 `yaml:"guidance_scale,omitempty"`
+	NegativePrompt string  `yaml:"negative_prompt,omitempty"`
+}
+
+func DefaultModelParameters() ModelParameters {
+	return ModelParameters{
+		Size:           "1024x1024",
+		Quality:        "auto",
+		N:              1,
+		ResponseFormat: "b64_json",
+	}
+}
+
+func (p ModelParameters) WithDefaults() ModelParameters {
+	defaults := DefaultModelParameters()
+	if p.Size == "" {
+		p.Size = defaults.Size
+	}
+	if p.Quality == "" {
+		p.Quality = defaults.Quality
+	}
+	if p.N == 0 {
+		p.N = defaults.N
+	}
+	if p.ResponseFormat == "" {
+		p.ResponseFormat = defaults.ResponseFormat
+	}
+	return p
 }
 
 // MultiProviderConfig is the v2 config format supporting multiple providers

@@ -790,6 +790,93 @@ func TestEditDryRunOpenAIProviderMultipartContentType(t *testing.T) {
 	}
 }
 
+func TestEditWarnsForConfiguredGenerationOnlyParameters(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetEditCmdFlags(t)
+	t.Cleanup(func() { resetEditCmdFlags(t) })
+	setupAuthProvider(t, "sk-test")
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.quality", "high"},
+		{"config", "set", "model.parameters.seed", "42"},
+		{"config", "set", "model.parameters.guidance_scale", "7.5"},
+		{"config", "set", "model.parameters.negative_prompt", "blurry"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	tmpDir := t.TempDir()
+	imgPath := filepath.Join(tmpDir, "test.png")
+	createTestPNG(t, imgPath, 4, 4)
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"edit", "--prompt", "test", "--image", imgPath, "--dry-run"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{" Parameter quality", " Parameter seed", " Parameter guidance_scale", " Parameter negative_prompt"} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("output missing warning %q:\n%s", want, output)
+		}
+	}
+}
+
+func TestEditDryRunFlagsOverrideConfiguredModelParameters(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetEditCmdFlags(t)
+	t.Cleanup(func() { resetEditCmdFlags(t) })
+	setupAuthProvider(t, "sk-test")
+
+	for _, args := range [][]string{
+		{"config", "set", "model.parameters.size", "1536x1024"},
+		{"config", "set", "model.parameters.n", "2"},
+		{"config", "set", "model.parameters.response_format", "url"},
+	} {
+		rootCmd.SetArgs(args)
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+
+	tmpDir := t.TempDir()
+	imgPath := filepath.Join(tmpDir, "test.png")
+	createTestPNG(t, imgPath, 4, 4)
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{
+		"edit",
+		"--prompt", "test",
+		"--image", imgPath,
+		"--size", "1024x1792",
+		"--n", "1",
+		"--response-format", "b64_json",
+		"--dry-run",
+	})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+
+	output := buf.String()
+	for _, want := range []string{`"size": "1024x1792"`, `"n": 1`, `"response_format": "b64_json"`} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing override %s:\n%s", want, output)
+		}
+	}
+	for _, stale := range []string{`"size": "1536x1024"`, `"n": 2`, `"response_format": "url"`} {
+		if strings.Contains(output, stale) {
+			t.Fatalf("dry-run output contains configured value despite flag override %s:\n%s", stale, output)
+		}
+	}
+}
+
 // resetEditCmdFlags restores edit subcommand flags to their defaults so that
 // values set by earlier tests (e.g. --dry-run, --extend, --provider) do not
 // leak in when tests run in shuffled order.

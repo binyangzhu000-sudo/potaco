@@ -660,6 +660,71 @@ func TestConfigSetActiveModelEditCapability(t *testing.T) {
 	}
 }
 
+func TestConfigSetActiveModelParameters(t *testing.T) {
+	path, _ := newConfigTest(t)
+	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
+		ActiveProvider: "openai",
+		ActiveModel:    "gpt-image-2",
+		Providers: map[string]config.ProviderConfig{
+			"openai": {Model: "gpt-image-2"},
+		},
+	})
+
+	tests := []struct {
+		key   string
+		value string
+	}{
+		{"model.parameters.size", "1536x1024"},
+		{"model.parameters.quality", "high"},
+		{"model.parameters.n", "2"},
+		{"model.parameters.response_format", "url"},
+		{"model.parameters.seed", "42"},
+		{"model.parameters.guidance_scale", "7.5"},
+		{"model.parameters.negative_prompt", "blurry"},
+	}
+	for _, tt := range tests {
+		rootCmd.SetArgs([]string{"config", "set", tt.key, tt.value})
+		if err := rootCmd.Execute(); err != nil {
+			t.Fatalf("config set %s error: %v", tt.key, err)
+		}
+	}
+
+	cfg, err := config.LoadMultiProvider(path)
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	params := cfg.Providers["openai"].Models["gpt-image-2"].Parameters
+	if params.Size != "1536x1024" || params.Quality != "high" || params.N != 2 ||
+		params.ResponseFormat != "url" || params.Seed != 42 ||
+		params.GuidanceScale != 7.5 || params.NegativePrompt != "blurry" {
+		t.Fatalf("parameters = %+v, want configured values", params)
+	}
+}
+
+func TestConfigSetProviderModelParameterWithSlashID(t *testing.T) {
+	path, _ := newConfigTest(t)
+	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{
+		ActiveProvider: "replicate",
+		ActiveModel:    "owner/model",
+		Providers: map[string]config.ProviderConfig{
+			"replicate": {Model: "owner/model"},
+		},
+	})
+
+	rootCmd.SetArgs([]string{"config", "set", "providers.replicate.models.owner/model.parameters.guidance_scale", "3.5"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("config set provider model parameter error: %v", err)
+	}
+
+	cfg, err := config.LoadMultiProvider(path)
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	if got := cfg.Providers["replicate"].Models["owner/model"].Parameters.GuidanceScale; got != 3.5 {
+		t.Fatalf("guidance_scale = %v, want 3.5", got)
+	}
+}
+
 func TestConfigSetAutoUpdate(t *testing.T) {
 	path, _ := newConfigTest(t)
 	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{

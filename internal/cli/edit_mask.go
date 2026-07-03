@@ -8,12 +8,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ncxton/potaco/internal/config"
 	img "github.com/ncxton/potaco/internal/image"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
 
-func printEditDryRun(cmd *cobra.Command, baseURL, providerName, authHeader, prompt, model, imagePath string, flags *pflag.FlagSet) error {
+func printEditDryRun(cmd *cobra.Command, baseURL, providerName, authHeader, prompt, model, imagePath string, params config.ModelParameters, flags *pflag.FlagSet) error {
 	extendFlag, _ := flags.GetString("extend")
 	maskFlag, _ := flags.GetString("mask")
 	maskRectFlag, _ := flags.GetString("mask-rect")
@@ -33,9 +34,12 @@ func printEditDryRun(cmd *cobra.Command, baseURL, providerName, authHeader, prom
 	}
 
 	body := map[string]any{
-		"prompt": prompt,
-		"model":  model,
-		"mode":   mode,
+		"prompt":          prompt,
+		"model":           model,
+		"mode":            mode,
+		"size":            params.Size,
+		"n":               params.N,
+		"response_format": params.ResponseFormat,
 	}
 
 	editURL := baseURL + "/v1/images/edits"

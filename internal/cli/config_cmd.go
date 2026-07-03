@@ -129,6 +129,13 @@ func setConfigKeyValue(cfg *config.MultiProviderConfig, key, value string) error
 		if len(parts) == 3 && parts[1] != "" {
 			return setProviderConfigValue(cfg, parts[1], parts[2], value)
 		}
+		if len(parts) >= 6 && parts[1] != "" && parts[2] == "models" && parts[len(parts)-2] == "parameters" {
+			modelID := strings.Join(parts[3:len(parts)-2], ".")
+			if modelID == "" {
+				return fmt.Errorf("unknown config key %q", key)
+			}
+			return setProviderModelParameterValue(cfg, parts[1], modelID, parts[len(parts)-1], value)
+		}
 		if len(parts) >= 5 && parts[1] != "" && parts[2] == "models" && parts[len(parts)-1] == "edit" {
 			modelID := strings.Join(parts[3:len(parts)-1], ".")
 			if modelID == "" {
@@ -157,6 +164,17 @@ func setConfigKeyValue(cfg *config.MultiProviderConfig, key, value string) error
 		}
 		return setProviderModelEditValue(cfg, cfg.ActiveProvider, pc.Model, value)
 	default:
+		if strings.HasPrefix(key, "model.parameters.") {
+			if cfg.ActiveProvider == "" {
+				return fmt.Errorf("no active provider. Use 'potaco auth add <provider>' to connect one")
+			}
+			pc := cfg.Providers[cfg.ActiveProvider]
+			if pc.Model == "" {
+				return fmt.Errorf("active provider %q has no model configured", cfg.ActiveProvider)
+			}
+			field := strings.TrimPrefix(key, "model.parameters.")
+			return setProviderModelParameterValue(cfg, cfg.ActiveProvider, pc.Model, field, value)
+		}
 		return fmt.Errorf("unknown config key %q", key)
 	}
 }

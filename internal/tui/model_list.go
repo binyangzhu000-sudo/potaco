@@ -16,6 +16,7 @@ type modelSelection struct {
 	DisplayName string
 	Edit        bool
 	Custom      bool
+	Parameters  config.ModelParameters
 }
 
 // modelPicker selects a model from the discovered list. It is abstracted so
@@ -103,6 +104,11 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 			return fmt.Errorf("set model metadata: %w", err)
 		}
 	}
+	if selected.Parameters != (config.ModelParameters{}) {
+		if err := mgr.SetModelParameters(providerName, selected.ID, selected.Parameters); err != nil {
+			return fmt.Errorf("set model parameters: %w", err)
+		}
+	}
 	printSuccess("Switched to model '%s'.", selected.ID)
 	return nil
 }
@@ -181,6 +187,11 @@ func promptCustomModel() (modelSelection, error) {
 		if err != nil {
 			return modelSelection{}, err
 		}
+		params, err := promptModelParameters(config.DefaultModelParameters())
+		if err != nil {
+			return modelSelection{}, err
+		}
+		return modelSelection{ID: modelID, DisplayName: displayName, Edit: edit, Custom: true, Parameters: params}, nil
 	}
 
 	return modelSelection{ID: modelID, DisplayName: displayName, Edit: edit, Custom: true}, nil

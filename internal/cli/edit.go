@@ -32,9 +32,9 @@ func init() {
 
 	// Shared flags from gen
 	editCmd.Flags().String("model", "", "model to use")
-	editCmd.Flags().String("size", "1024x1024", "image dimensions (WxH)")
-	editCmd.Flags().Int("n", 1, "number of images to generate")
-	editCmd.Flags().String("response-format", "b64_json", "response format (url or b64_json)")
+	editCmd.Flags().String("size", "", "override configured image dimensions (WxH)")
+	editCmd.Flags().Int("n", 0, "override configured number of images")
+	editCmd.Flags().String("response-format", "", "override configured response format (url or b64_json)")
 
 	// Output flags
 	editCmd.Flags().StringP("output", "o", "", "output file path")
@@ -85,6 +85,7 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	model := resolved.Model
+	params := editParametersFromFlags(cmd, resolved.Parameters)
 
 	if !resolved.Adapter.SupportsEdit() {
 		return apiUserErr(
@@ -101,13 +102,14 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		)
 	}
 
+	warnUnsupportedEditParameters(cmd, params)
 	dryRun := flagBool(cmd, "dry-run")
 	editImagePath := imagePath
 	maskPath := ""
 
 	if dryRun {
 		authHeader := resolved.Adapter.AuthHeader("[REDACTED]")
-		return printEditDryRun(cmd, resolved.BaseURL, resolved.Adapter.Name(), authHeader, prompt, model, imagePath, cmd.Flags())
+		return printEditDryRun(cmd, resolved.BaseURL, resolved.Adapter.Name(), authHeader, prompt, model, imagePath, params, cmd.Flags())
 	}
 
 	cleanup := noopCleanup
@@ -121,7 +123,7 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	// the source image. Use the actual canvas size so the API produces an
 	// output matching the extended area, rather than the --size default
 	// which would crop or resize away the new pixels.
-	size := flagString(cmd, "size")
+	size := params.Size
 	extendFlag, _ := cmd.Flags().GetString("extend")
 	if extendFlag != "" {
 		canvas, _, err := img.ReadImage(editImagePath)
@@ -139,9 +141,9 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	req := adapter.EditRequest{
 		Prompt:         prompt,
 		Model:          model,
-		N:              flagInt(cmd, "n"),
+		N:              params.N,
 		Size:           size,
-		ResponseFormat: flagString(cmd, "response-format"),
+		ResponseFormat: params.ResponseFormat,
 		ImagePath:      editImagePath,
 		MaskPath:       maskPath,
 	}

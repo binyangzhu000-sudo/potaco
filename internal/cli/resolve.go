@@ -23,6 +23,7 @@ type resolvedConfig struct {
 	Model        string
 	BaseURL      string
 	ModelCanEdit bool
+	Parameters   config.ModelParameters
 }
 
 // resolveAdapterForCommand resolves the active provider, credential, and
@@ -101,6 +102,7 @@ func resolveAdapterForCommand(cmd *cobra.Command) (*resolvedConfig, error) {
 		Model:        model,
 		BaseURL:      baseURL,
 		ModelCanEdit: modelEditCapable(cfg, providerName, model),
+		Parameters:   modelParameters(cfg, providerName, model),
 	}, nil
 }
 
@@ -193,6 +195,21 @@ func modelEditCapable(cfg *config.MultiProviderConfig, providerName, model strin
 	}
 	mc, ok := pc.Models[model]
 	return ok && mc.Edit
+}
+
+func modelParameters(cfg *config.MultiProviderConfig, providerName, model string) config.ModelParameters {
+	if cfg == nil || model == "" {
+		return config.DefaultModelParameters()
+	}
+	pc, ok := cfg.Providers[providerName]
+	if !ok {
+		return config.DefaultModelParameters()
+	}
+	mc, ok := pc.Models[model]
+	if !ok {
+		return config.DefaultModelParameters()
+	}
+	return mc.Parameters.WithDefaults()
 }
 
 func resolveRetriesTimeout(cmd *cobra.Command, cfg *config.MultiProviderConfig, providerName string) (int, time.Duration, error) {
