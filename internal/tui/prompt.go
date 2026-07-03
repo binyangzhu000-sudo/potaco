@@ -21,7 +21,7 @@ var (
 
 	promptTitleStyle   = lipgloss.NewStyle().Bold(true)
 	promptFocusStyle   = lipgloss.NewStyle()
-	promptPickerStyle  = lipgloss.NewStyle().Reverse(true)
+	promptPickerStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
 	promptMutedStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 	promptKeyStyle     = lipgloss.NewStyle()
 	promptSuccessStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))

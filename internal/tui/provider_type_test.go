@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/ncxton/potaco/internal/adapter"
-	_ "github.com/ncxton/potaco/internal/adapter/custom"
 	"github.com/ncxton/potaco/internal/auth"
 	"github.com/ncxton/potaco/internal/config"
 )
@@ -18,17 +17,25 @@ func TestRunModelListUsesConfiguredProviderType(t *testing.T) {
 	if err != nil {
 		t.Fatalf("init auth: %v", err)
 	}
-	if err := mgr.AddProvider("openrouter", "openai-compatible", "sk-openrouter"); err != nil {
+	if err := mgr.AddProvider("openrouter", "openai", "sk-openrouter"); err != nil {
 		t.Fatalf("add provider: %v", err)
 	}
 
 	var gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotAuth = r.Header.Get("Authorization")
+		if r.URL.Path == "/v1/models" {
+			gotAuth = r.Header.Get("Authorization")
+		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
 			"data": []map[string]any{
-				{"id": "openrouter/image-model", "owned_by": "openrouter"},
+				{
+					"id":       "openrouter/image-model",
+					"owned_by": "openrouter",
+					"architecture": map[string]any{
+						"output_modalities": []string{"image"},
+					},
+				},
 			},
 		})
 	}))

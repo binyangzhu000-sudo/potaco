@@ -11,6 +11,37 @@ import (
 	"github.com/ncxton/potaco/internal/adapter"
 )
 
+func setOpenRouterImageCatalog(t *testing.T, ids ...string) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		data := make([]map[string]any, 0, len(ids))
+		for _, id := range ids {
+			data = append(data, map[string]any{
+				"id": id,
+				"architecture": map[string]any{
+					"output_modalities": []string{"image"},
+				},
+			})
+		}
+		json.NewEncoder(w).Encode(map[string]any{"data": data})
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("POTACO_OPENROUTER_MODELS_URL", srv.URL+"/models?output_modalities=image")
+}
+
+func setOpenRouterCatalogTrap(t *testing.T) *int {
+	t.Helper()
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("POTACO_OPENROUTER_MODELS_URL", srv.URL+"/models?output_modalities=image")
+	return &calls
+}
+
 func TestVercelAdapterName(t *testing.T) {
 	ad := New("test-key", adapter.AdapterOpts{})
 	if ad.Name() != "vercel" {
@@ -100,6 +131,8 @@ func TestVercelEditNotSupported(t *testing.T) {
 }
 
 func TestVercelDiscoverModels(t *testing.T) {
+	setOpenRouterImageCatalog(t, "openai/gpt-image-2")
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/models" {
 			t.Errorf("path = %q, want /v1/models", r.URL.Path)
@@ -123,14 +156,11 @@ func TestVercelDiscoverModels(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverModels: %v", err)
 	}
-	if len(models) != 2 {
-		t.Fatalf("models len = %d, want 2 (only image type)", len(models))
+	if len(models) != 1 {
+		t.Fatalf("models len = %d, want 1 (OpenRouter image catalog intersection)", len(models))
 	}
 	if models[0].ID != "openai/gpt-image-2" {
 		t.Errorf("model[0] ID = %q, want 'openai/gpt-image-2'", models[0].ID)
-	}
-	if models[1].ID != "bfl/flux-2-pro" {
-		t.Errorf("model[1] ID = %q, want 'bfl/flux-2-pro'", models[1].ID)
 	}
 	if models[0].DisplayName != "gpt-image-2" {
 		t.Errorf("model[0] DisplayName = %q, want 'gpt-image-2' (prefix stripped)", models[0].DisplayName)
@@ -138,6 +168,7 @@ func TestVercelDiscoverModels(t *testing.T) {
 }
 
 func TestVercelDiscoverModelsError(t *testing.T) {
+	openRouterCalls := setOpenRouterCatalogTrap(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
@@ -147,6 +178,9 @@ func TestVercelDiscoverModelsError(t *testing.T) {
 	_, err := ad.DiscoverModels(context.Background())
 	if err == nil {
 		t.Fatal("DiscoverModels should return error on API failure")
+	}
+	if *openRouterCalls != 0 {
+		t.Fatalf("OpenRouter catalog calls = %d, want 0 after provider failure", *openRouterCalls)
 	}
 }
 

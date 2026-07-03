@@ -16,6 +16,10 @@ var printCancelled = func() {
 	fmt.Println(promptErrorStyle.Render(" Cancelled."))
 }
 
+var printUnableToFindModels = func() {
+	fmt.Println(promptErrorStyle.Render(" Unable to find any image generation models."))
+}
+
 var printSuccess = func(format string, args ...any) {
 	fmt.Printf(promptSuccessStyle.Render(format)+"\n", args...)
 }

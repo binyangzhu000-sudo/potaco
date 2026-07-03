@@ -62,7 +62,7 @@ func resolveAdapterForCommand(cmd *cobra.Command) (*resolvedConfig, error) {
 	}
 	model := resolveModel(cmd, cfg, providerName)
 	providerType := config.ResolveProviderType(providerName, pc)
-	adapterType := config.AdapterType(providerType)
+	adapterType := config.AdapterTypeForProvider(providerName, providerType)
 	baseURL := resolveBaseURL(cmd, providerName, cfg)
 
 	retries, timeout, err := resolveRetriesTimeout(cmd, cfg, providerName)

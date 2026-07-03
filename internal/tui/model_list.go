@@ -63,7 +63,7 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 		return fmt.Errorf("base URL required for provider %s", providerName)
 	}
 
-	ad, err := adapter.Get(config.AdapterType(providerType), apiKey, adapter.AdapterOpts{BaseURL: baseURL})
+	ad, err := adapter.Get(config.AdapterTypeForProvider(providerName, providerType), apiKey, adapter.AdapterOpts{BaseURL: baseURL})
 	if err != nil {
 		return fmt.Errorf("create adapter: %w", err)
 	}

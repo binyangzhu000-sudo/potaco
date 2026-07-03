@@ -1,6 +1,6 @@
 package config
 
-const CurrentSchemaVersion = 2
+const CurrentSchemaVersion = 3
 
 // ProviderConfig holds per-provider settings in the multi-provider config format.
 // Timeout is stored in seconds (plain integer in YAML) so users do not need

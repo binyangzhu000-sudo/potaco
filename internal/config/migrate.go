@@ -12,6 +12,7 @@ type migrationFunc func(*MultiProviderConfig) bool
 
 var migrations = map[int]migrationFunc{
 	2: migrateProviderTypes,
+	3: migrateProviderTypes,
 }
 
 func MigrateConfigFile(path string, now func() time.Time) (bool, string, error) {
@@ -56,16 +57,20 @@ func migrateConfig(cfg *MultiProviderConfig) bool {
 			changed = true
 		}
 	}
+	if migrateProviderTypes(cfg) {
+		changed = true
+	}
 	return changed
 }
 
 func migrateProviderTypes(cfg *MultiProviderConfig) bool {
 	changed := false
 	for name, pc := range cfg.Providers {
-		if pc.Type != "" {
+		providerType := ResolveProviderType(name, pc)
+		if pc.Type == providerType {
 			continue
 		}
-		pc.Type = ResolveProviderType(name, pc)
+		pc.Type = providerType
 		cfg.Providers[name] = pc
 		changed = true
 	}
@@ -74,10 +79,13 @@ func migrateProviderTypes(cfg *MultiProviderConfig) bool {
 
 func ResolveProviderType(providerName string, pc ProviderConfig) string {
 	if pc.Type != "" {
+		if pc.Type == "openai-compatible" {
+			return "openai"
+		}
 		return pc.Type
 	}
 	if providerName == "custom" {
-		return "openai-compatible"
+		return "openai"
 	}
 	return providerName
 }
@@ -96,9 +104,16 @@ func ProviderRequiresBaseURL(providerName, providerType string) bool {
 
 func AdapterType(providerType string) string {
 	if providerType == "openai-compatible" {
-		return "custom"
+		return "openai"
 	}
 	return providerType
+}
+
+func AdapterTypeForProvider(providerName, providerType string) string {
+	if providerName == "custom" {
+		return "custom"
+	}
+	return AdapterType(providerType)
 }
 
 func backupConfig(path string, now func() time.Time) (string, error) {

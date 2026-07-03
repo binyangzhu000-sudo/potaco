@@ -9,9 +9,8 @@ import (
 	"github.com/ncxton/potaco/internal/adapter"
 )
 
-// DiscoverModels calls GET /v1/models and returns every model from the
-// endpoint. Unlike openai, we do not filter for known image model IDs
-// because a custom provider may expose any model identifiers.
+// DiscoverModels calls GET /v1/models and filters the endpoint through
+// OpenRouter's image model catalog.
 // On any API failure it returns an error instead of falling back to a
 // hardcoded list.
 func (a *Adapter) DiscoverModels(ctx context.Context) ([]adapter.Model, error) {
@@ -42,8 +41,16 @@ func (a *Adapter) DiscoverModels(ctx context.Context) ([]adapter.Model, error) {
 		return nil, fmt.Errorf("decode models response: %w", err)
 	}
 
+	imageModels, err := adapter.OpenRouterImageModelIDs(ctx, a.http)
+	if err != nil {
+		return nil, err
+	}
+
 	var models []adapter.Model
 	for _, m := range result.Data {
+		if !imageModels[m.ID] {
+			continue
+		}
 		models = append(models, adapter.Model{
 			ID:           m.ID,
 			DisplayName:  m.ID,

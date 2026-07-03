@@ -50,8 +50,8 @@ func TestAuthAddCustomWithBaseURLForce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
-	if got := cfg.Providers["custom"].Type; got != "openai-compatible" {
-		t.Fatalf("custom type = %q, want openai-compatible", got)
+	if got := cfg.Providers["custom"].Type; got != "openai" {
+		t.Fatalf("custom type = %q, want openai", got)
 	}
 }
 

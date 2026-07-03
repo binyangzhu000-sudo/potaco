@@ -126,7 +126,7 @@ func resolveModelsProvider(cmd *cobra.Command, args []string) (resolvedModelsPro
 
 	return resolvedModelsProvider{
 		ProviderName: providerName,
-		AdapterType:  config.AdapterType(providerType),
+		AdapterType:  config.AdapterTypeForProvider(providerName, providerType),
 		APIKey:       apiKey,
 		BaseURL:      baseURL,
 	}, nil

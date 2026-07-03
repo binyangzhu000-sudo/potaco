@@ -47,7 +47,7 @@ func init() {
 	authAddCmd.Flags().Bool("force", false, "skip provider verification")
 	authAddCmd.Flags().String("model", "", "override the default model for this provider")
 	authAddCmd.Flags().String("base-url", "", "override API base URL for verification")
-	authAddCmd.Flags().String("type", "", "provider adapter type (openai, fal, vercel, openai-compatible)")
+	authAddCmd.Flags().String("type", "", "provider adapter type (openai, fal, vercel)")
 
 	authCmd.AddCommand(authAddCmd)
 	authCmd.AddCommand(authRemoveCmd)
@@ -98,7 +98,7 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return configError(err)
 	}
-	adapterType := config.AdapterType(providerType)
+	adapterType := config.AdapterTypeForProvider(providerName, providerType)
 	if baseURL == "" && !authAddRequiresBaseURL(providerName, providerType) {
 		baseURL = resolveBaseURL(cmd, providerName, cfg)
 	}
@@ -129,7 +129,7 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 		return configError(fmt.Errorf("add provider: %w", err))
 	}
 
-	if shouldPersistAuthBaseURL(cmd, providerType, baseURL) {
+	if shouldPersistAuthBaseURL(cmd, baseURL) {
 		if err := mgr.SetBaseURL(providerName, baseURL); err != nil {
 			return configError(fmt.Errorf("set base URL: %w", err))
 		}

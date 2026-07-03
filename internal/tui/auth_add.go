@@ -39,7 +39,7 @@ func RunAuthAdd(providerName string) error {
 		return normalizeCancel(err)
 	}
 
-	ad, err := adapter.Get(config.AdapterType(providerType), apiKey, adapter.AdapterOpts{BaseURL: baseURL})
+	ad, err := adapter.Get(config.AdapterTypeForProvider(providerName, providerType), apiKey, adapter.AdapterOpts{BaseURL: baseURL})
 	if err != nil {
 		return fmt.Errorf("create adapter: %w", err)
 	}
@@ -57,11 +57,13 @@ func RunAuthAdd(providerName string) error {
 
 	selected := modelSelection{}
 	models, discoverErr := ad.DiscoverModels(context.Background())
-	if discoverErr == nil {
-		selected, err = promptModel(providerName, models)
-		if err != nil {
-			return normalizeCancel(err)
-		}
+	if discoverErr != nil {
+		printUnableToFindModels()
+		return nil
+	}
+	selected, err = promptModel(providerName, models)
+	if err != nil {
+		return normalizeCancel(err)
 	}
 
 	return addProvider(providerName, providerType, apiKey, baseURL, selected.ID, selected.Edit)
@@ -120,13 +122,12 @@ func isKnownProvider(name string) bool {
 
 func ensureProviderType(providerName string) (string, error) {
 	if providerName == "custom" {
-		return "openai-compatible", nil
+		return "openai", nil
 	}
 	if isKnownProvider(providerName) {
 		return providerName, nil
 	}
 	options := []promptOption{
-		{Label: "OpenAI-compatible", Value: "openai-compatible"},
 		{Label: "OpenAI", Value: "openai"},
 		{Label: "fal", Value: "fal"},
 		{Label: "Vercel AI Gateway", Value: "vercel"},
@@ -202,7 +203,8 @@ func confirmVerification(verifyErr error) (bool, error) {
 // promptModel shows a model picker when discovery succeeds.
 func promptModel(providerName string, models []adapter.Model) (modelSelection, error) {
 	if len(models) == 0 {
-		return modelSelection{}, nil
+		printUnableToFindModels()
+		return modelSelection{}, errCancelled
 	}
 	return PickModel(providerName, models)
 }

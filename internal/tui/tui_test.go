@@ -166,8 +166,8 @@ func TestPromptSelectMovesAndSelectsValue(t *testing.T) {
 	if view := m.View().Content; !strings.Contains(view, " ") || strings.Contains(view, "> OpenAI") {
 		t.Fatalf("select view should use Nerd Font picker cursor:\n%q", view)
 	}
-	if view := m.View().Content; !strings.Contains(view, "\x1b[7mOpenAI") {
-		t.Fatalf("focused select option should be highlighted:\n%q", view)
+	if view := m.View().Content; strings.Contains(view, "\x1b[7m") || !strings.Contains(view, "\x1b[38;5;42mOpenAI") {
+		t.Fatalf("focused select option should use color-only highlight:\n%q", view)
 	}
 
 	m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyDown}))
