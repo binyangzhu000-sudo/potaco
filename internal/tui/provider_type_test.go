@@ -12,6 +12,7 @@ import (
 )
 
 func TestRunModelListUsesConfiguredProviderType(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {

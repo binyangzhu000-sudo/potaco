@@ -79,11 +79,20 @@ func TestRootCommandHasNonInteractiveFlag(t *testing.T) {
 	}
 }
 
-func TestRootCommandDoesNotHaveInfoSubcommand(t *testing.T) {
-	for _, cmd := range rootCmd.Commands() {
-		if cmd.Name() == "info" {
-			t.Fatal("root command should not have info subcommand")
-		}
+func TestInfoCommandIsUnavailable(t *testing.T) {
+	resetRootCmdFlags(t)
+	t.Setenv("HOME", t.TempDir())
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"info"})
+
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Fatal("potaco info should be unavailable")
+	}
+	if !strings.Contains(err.Error(), "unknown command") {
+		t.Fatalf("error = %v, want unknown command", err)
 	}
 }
 

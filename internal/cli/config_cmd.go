@@ -82,7 +82,11 @@ func runConfigSet(cmd *cobra.Command, args []string) error {
 	}
 	if cmd.Flags().Changed("base-url") {
 		baseURL, _ := cmd.Flags().GetString("base-url")
-		pc.BaseURL = strings.TrimRight(baseURL, "/")
+		normalized, err := validateCommandBaseURL(baseURL)
+		if err != nil {
+			return err
+		}
+		pc.BaseURL = normalized
 		changed = true
 	}
 	if cmd.Flags().Changed("retries") {
@@ -194,7 +198,11 @@ func setProviderConfigValue(cfg *config.MultiProviderConfig, providerName, field
 			cfg.ActiveModel = value
 		}
 	case "base_url":
-		pc.BaseURL = strings.TrimRight(value, "/")
+		normalized, err := validateCommandBaseURL(value)
+		if err != nil {
+			return err
+		}
+		pc.BaseURL = normalized
 	case "retries":
 		retries, err := strconv.Atoi(value)
 		if err != nil {

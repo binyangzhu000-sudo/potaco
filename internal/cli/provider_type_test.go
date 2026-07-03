@@ -20,6 +20,7 @@ import (
 )
 
 func TestGenUsesConfiguredProviderTypeAndProviderKey(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetGenCmdFlags(t)
@@ -90,6 +91,7 @@ func TestGenUsesConfiguredProviderTypeAndProviderKey(t *testing.T) {
 }
 
 func TestGenUsesSelectedProviderModelWhenProviderOverrideHasNoModelOverride(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetGenCmdFlags(t)
 	t.Cleanup(func() { resetGenCmdFlags(t) })
@@ -149,6 +151,7 @@ func TestGenUsesSelectedProviderModelWhenProviderOverrideHasNoModelOverride(t *t
 }
 
 func TestModelsListConfiguredOpenAIProviderAlias(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("POTACO_API_KEY", "")
 	t.Setenv("POTACO_BASE_URL", "")

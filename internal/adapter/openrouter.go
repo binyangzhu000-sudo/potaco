@@ -18,14 +18,30 @@ type OpenRouterModel struct {
 }
 
 func OpenRouterImageModelIDs(ctx context.Context, client *http.Client) (map[string]bool, error) {
+	names, err := OpenRouterImageModelNames(ctx, client)
+	if err != nil {
+		return nil, err
+	}
+	models := make(map[string]bool, len(names))
+	for id := range names {
+		models[id] = true
+	}
+	return models, nil
+}
+
+func OpenRouterImageModelNames(ctx context.Context, client *http.Client) (map[string]string, error) {
 	catalog, err := OpenRouterImageModels(ctx, client)
 	if err != nil {
 		return nil, err
 	}
-	models := make(map[string]bool, len(catalog)*2)
+	models := make(map[string]string, len(catalog)*2)
 	for _, m := range catalog {
-		models[m.ID] = true
-		models[SuffixModelID(m.ID)] = true
+		displayName := m.DisplayName
+		if displayName == "" {
+			displayName = m.ID
+		}
+		models[m.ID] = displayName
+		models[SuffixModelID(m.ID)] = displayName
 	}
 	if len(models) == 0 {
 		return nil, ErrDiscoveryFailed

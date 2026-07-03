@@ -10,6 +10,7 @@ import (
 )
 
 func TestModelsListActiveProvider(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetModelsCmdFlags(t)
 	t.Cleanup(func() { resetModelsCmdFlags(t) })
 	setupAuthProviderForProvider(t, "openai", "sk-test", "gpt-image-2")
@@ -46,6 +47,7 @@ func TestModelsListActiveProvider(t *testing.T) {
 }
 
 func TestModelsListJSON(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetModelsCmdFlags(t)
 	t.Cleanup(func() { resetModelsCmdFlags(t) })
 	setupAuthProviderForProvider(t, "openai", "sk-test", "gpt-image-2")
@@ -85,6 +87,7 @@ func TestModelsListJSON(t *testing.T) {
 }
 
 func TestModelsNonInteractiveFallback(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetModelsCmdFlags(t)
 	t.Cleanup(func() { resetModelsCmdFlags(t) })
 	setupAuthProviderForProvider(t, "openai", "sk-test", "gpt-image-2")
@@ -119,6 +122,7 @@ func TestModelsNonInteractiveFallback(t *testing.T) {
 }
 
 func TestModelsJSONNonInteractive(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetModelsCmdFlags(t)
 	t.Cleanup(func() { resetModelsCmdFlags(t) })
 	setupAuthProviderForProvider(t, "openai", "sk-test", "gpt-image-2")

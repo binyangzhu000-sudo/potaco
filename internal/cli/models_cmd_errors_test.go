@@ -65,6 +65,7 @@ func TestModelsListUnknownProvider(t *testing.T) {
 }
 
 func TestModelsDiscoveryError(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	setupAuthProviderForProvider(t, "openai", "sk-test", "gpt-image-2")
 	resetModelsCmdFlags(t)
 	t.Cleanup(func() { resetModelsCmdFlags(t) })

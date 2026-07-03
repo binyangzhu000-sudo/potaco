@@ -92,6 +92,7 @@ func runGen(cmd *cobra.Command, args []string) (err error) {
 
 	dryRun := flagBool(cmd, "dry-run")
 	if dryRun {
+		warnUnsupportedGenerateParameters(cmd, resolved.Adapter.Name(), params)
 		var dryRunURL string
 		if resolved.Adapter.Name() == "fal" {
 			if model != "" {

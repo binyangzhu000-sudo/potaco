@@ -184,6 +184,29 @@ func TestFormatResultDefault(t *testing.T) {
 	}
 }
 
+func TestFormatResultSanitizesPlainPaths(t *testing.T) {
+	result := OutputResult{
+		Paths:   []string{"https://example.test/image.png\x1b[31m\r\nspoofed"},
+		Format:  "png",
+		Widths:  []int{1024},
+		Heights: []int{1024},
+		Model:   "gpt-image-2",
+		Params:  map[string]any{"size": "1024x1024"},
+	}
+	opts := OutputOptions{JSON: false, Stdout: false}
+
+	output, err := FormatResult(result, opts)
+	if err != nil {
+		t.Fatalf("FormatResult error: %v", err)
+	}
+	if strings.ContainsAny(output, "\x1b\r\n") {
+		t.Fatalf("plain output should be terminal-safe, got %q", output)
+	}
+	if !strings.Contains(output, "https://example.test/image.png spoofed") {
+		t.Fatalf("plain output should preserve sanitized path text, got %q", output)
+	}
+}
+
 func TestFormatResultJSON(t *testing.T) {
 	result := OutputResult{
 		Paths:     []string{"output.png"},

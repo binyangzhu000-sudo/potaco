@@ -13,6 +13,7 @@ import (
 )
 
 func TestModelsSpecificProvider(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	t.Setenv("HOME", t.TempDir())
@@ -68,6 +69,7 @@ func TestModelsSpecificProvider(t *testing.T) {
 }
 
 func TestModelsListSpecificProvider(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	t.Setenv("HOME", t.TempDir())
@@ -127,6 +129,7 @@ func TestModelsListSpecificProvider(t *testing.T) {
 }
 
 func TestModelsListWithApiKeyOverride(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	setupAuthProviderForProvider(t, "openai", "sk-stored", "gpt-image-2")
 	resetModelsCmdFlags(t)
 	t.Cleanup(func() { resetModelsCmdFlags(t) })
@@ -156,6 +159,7 @@ func TestModelsListWithApiKeyOverride(t *testing.T) {
 }
 
 func TestModelsListUsesBaseURLFromConfig(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)

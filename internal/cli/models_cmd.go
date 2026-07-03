@@ -116,6 +116,10 @@ func resolveModelsProvider(cmd *cobra.Command, args []string) (resolvedModelsPro
 	}
 	providerType := config.ResolveProviderType(providerName, pc)
 	baseURL := resolveBaseURL(cmd, providerName, cfg)
+	baseURL, err = validateDiscoveryBaseURL(baseURL)
+	if err != nil {
+		return resolvedModelsProvider{}, err
+	}
 	if config.ProviderRequiresBaseURL(providerName, providerType) && baseURL == "" {
 		return resolvedModelsProvider{}, configUserErr(
 			"A base URL is required for this provider.",

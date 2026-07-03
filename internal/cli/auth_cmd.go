@@ -134,21 +134,19 @@ func runAuthAdd(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	if err := mgr.AddProvider(providerName, providerType, apiKey); err != nil {
-		return configError(fmt.Errorf("add provider: %w", err))
-	}
-
-	if shouldPersistAuthBaseURL(cmd, baseURL) {
-		if err := mgr.SetBaseURL(providerName, baseURL); err != nil {
-			return configError(fmt.Errorf("set base URL: %w", err))
-		}
-	}
-
 	model, _ := cmd.Flags().GetString("model")
-	if model != "" {
-		if err := mgr.SetActiveProvider(providerName, model); err != nil {
-			return configError(fmt.Errorf("set model: %w", err))
-		}
+	persistedBaseURL := ""
+	if authAddRequiresBaseURL(providerName, providerType) || cmd.Flags().Changed("base-url") || os.Getenv("POTACO_BASE_URL") != "" {
+		persistedBaseURL = baseURL
+	}
+	if err := mgr.AddProviderSetup(auth.ProviderSetup{
+		ProviderName: providerName,
+		ProviderType: providerType,
+		APIKey:       apiKey,
+		BaseURL:      persistedBaseURL,
+		ModelID:      model,
+	}); err != nil {
+		return configError(fmt.Errorf("add provider: %w", err))
 	}
 
 	renderSuccessf(cmd.OutOrStdout(), "Provider '%s' added successfully. Use 'potaco use %s' to switch to it.", displayProviderName(providerName), providerName)

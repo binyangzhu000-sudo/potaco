@@ -41,19 +41,20 @@ func (a *Adapter) DiscoverModels(ctx context.Context) ([]adapter.Model, error) {
 		return nil, fmt.Errorf("decode models response: %w", err)
 	}
 
-	imageModels, err := adapter.OpenRouterImageModelIDs(ctx, a.http)
+	imageModels, err := adapter.OpenRouterImageModelNames(ctx, a.http)
 	if err != nil {
 		return nil, err
 	}
 
 	var models []adapter.Model
 	for _, m := range result.Data {
-		if !imageModels[m.ID] {
+		displayName, ok := imageModels[m.ID]
+		if !ok {
 			continue
 		}
 		models = append(models, adapter.Model{
 			ID:           m.ID,
-			DisplayName:  m.ID,
+			DisplayName:  displayName,
 			SupportsGen:  true,
 			SupportsEdit: true,
 		})

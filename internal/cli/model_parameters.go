@@ -43,10 +43,27 @@ func editParametersFromFlags(cmd *cobra.Command, params config.ModelParameters) 
 	return params.WithDefaults()
 }
 
-func warnUnsupportedEditParameters(cmd *cobra.Command, params config.ModelParameters) {
+func warnUnsupportedGenerateParameters(cmd *cobra.Command, providerName string, params config.ModelParameters) {
+	switch providerName {
+	case "openai", "custom":
+		return
+	}
+	defaults := config.DefaultModelParameters()
+	if cmd.Flags().Changed("quality") || params.Quality != defaults.Quality {
+		renderWarning(cmd.ErrOrStderr(), "Parameter quality is configured but not applied to generation requests for this provider.")
+	}
+	if cmd.Flags().Changed("response-format") || params.ResponseFormat != defaults.ResponseFormat {
+		renderWarning(cmd.ErrOrStderr(), "Parameter response_format is configured but not applied to generation requests for this provider.")
+	}
+}
+
+func warnUnsupportedEditParameters(cmd *cobra.Command, providerName string, params config.ModelParameters) {
 	var ignored []string
 	if params.Quality != "" && params.Quality != config.DefaultModelParameters().Quality {
 		ignored = append(ignored, "quality")
+	}
+	if providerName == "fal" && params.ResponseFormat != "" && params.ResponseFormat != config.DefaultModelParameters().ResponseFormat {
+		ignored = append(ignored, "response_format")
 	}
 	if params.Seed != 0 {
 		ignored = append(ignored, "seed")

@@ -20,6 +20,9 @@ func TestPromptCustomModelStoresCustomSuffixAndDefaultsEdit(t *testing.T) {
 		return out, nil
 	}
 	runConfirmPrompt = func(label string) (bool, error) {
+		if label == "Can custom/image-model edit images?" {
+			return true, nil
+		}
 		return false, nil
 	}
 

@@ -67,6 +67,10 @@ func resolveFallbackProvider(cmd *cobra.Command, mgr *auth.AuthManager, cfg *con
 	}
 	providerType := config.ResolveProviderType(providerName, pc)
 	baseURL := resolveBaseURL(cmd, providerName, cfg)
+	baseURL, err = validateRuntimeBaseURL(baseURL)
+	if err != nil {
+		return nil, err
+	}
 	if config.ProviderRequiresBaseURL(providerName, providerType) && baseURL == "" {
 		return nil, fmt.Errorf("provider %q requires base URL", providerName)
 	}
@@ -98,7 +102,10 @@ func similarModelID(a, b string) bool {
 	if a == "" || b == "" {
 		return false
 	}
-	return a == b || modelLeaf(a) == modelLeaf(b)
+	if a == b {
+		return true
+	}
+	return modelScoped(a) != modelScoped(b) && modelLeaf(a) == modelLeaf(b)
 }
 
 func normalizeModelID(model string) string {
@@ -108,6 +115,10 @@ func normalizeModelID(model string) string {
 func modelLeaf(model string) string {
 	parts := strings.Split(model, "/")
 	return parts[len(parts)-1]
+}
+
+func modelScoped(model string) bool {
+	return strings.Contains(model, "/")
 }
 
 func providerAttempts(primary *resolvedConfig) []*resolvedConfig {
@@ -165,6 +176,7 @@ func generateWithFallback(cmd *cobra.Command, primary *resolvedConfig, prompt st
 	var lastErr error
 	for i, attempt := range attempts {
 		params := generationParametersFromFlags(cmd, attempt.Parameters)
+		warnUnsupportedGenerateParameters(cmd, attempt.Adapter.Name(), params)
 		req := adapter.GenerateRequest{
 			Prompt:         prompt,
 			Model:          attempt.Model,
@@ -210,7 +222,7 @@ func editWithFallback(cmd *cobra.Command, primary *resolvedConfig, input editInp
 	var lastErr error
 	for i, attempt := range attempts {
 		params := editParametersFromFlags(cmd, attempt.Parameters)
-		warnUnsupportedEditParameters(cmd, params)
+		warnUnsupportedEditParameters(cmd, attempt.Adapter.Name(), params)
 		size := params.Size
 		if input.extendedSize != "" {
 			size = input.extendedSize

@@ -432,6 +432,24 @@ func TestConfigSetBaseURL(t *testing.T) {
 	}
 }
 
+func TestConfigSetRejectsUntrustedHTTPBaseURL(t *testing.T) {
+	newConfigTest(t)
+	setupAuthProvider(t, "sk-test")
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"config", "set", "--base-url", "http://example.com/v1", "--non-interactive"})
+
+	err := rootCmd.Execute()
+	if err == nil {
+		t.Fatal("config set should reject untrusted http base_url")
+	}
+	if !strings.Contains(err.Error(), "insecure base URL") {
+		t.Fatalf("error = %v, want insecure base URL", err)
+	}
+}
+
 func TestConfigSetBaseURLTrimsTrailingSlash(t *testing.T) {
 	path, _ := newConfigTest(t)
 	writeMultiProviderConfig(t, path, &config.MultiProviderConfig{

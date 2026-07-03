@@ -44,21 +44,27 @@ func RunAuthAdd(providerName string) error {
 		return fmt.Errorf("create adapter: %w", err)
 	}
 
-	_ = ad.Verify(context.Background())
-
-	selected := modelSelection{}
-	models, discoverErr := ad.DiscoverModels(context.Background())
-	if discoverErr != nil {
+	var selected modelSelection
+	verifyErr := ad.Verify(context.Background())
+	if verifyErr != nil {
 		printUnableToFindModels()
-		modelID, err := promptManualModel()
+		selected, err = promptCustomModel()
 		if err != nil {
 			return normalizeCancel(err)
 		}
-		selected = modelSelection{ID: modelID}
 	} else {
-		selected, err = promptModel(providerName, models)
-		if err != nil {
-			return normalizeCancel(err)
+		models, discoverErr := ad.DiscoverModels(context.Background())
+		if discoverErr != nil {
+			printUnableToFindModels()
+			selected, err = promptCustomModel()
+			if err != nil {
+				return normalizeCancel(err)
+			}
+		} else {
+			selected, err = promptModel(providerName, models)
+			if err != nil {
+				return normalizeCancel(err)
+			}
 		}
 	}
 
@@ -252,31 +258,23 @@ func addProviderSelection(providerName, providerType, apiKey, baseURL string, se
 	if err != nil {
 		return fmt.Errorf("init auth: %w", err)
 	}
-	if err := mgr.AddProvider(providerName, providerType, apiKey); err != nil {
-		return fmt.Errorf("add provider: %w", err)
-	}
-	if baseURL != "" {
-		if err := mgr.SetBaseURL(providerName, baseURL); err != nil {
-			return fmt.Errorf("set base URL: %w", err)
-		}
+	setup := auth.ProviderSetup{
+		ProviderName: providerName,
+		ProviderType: providerType,
+		APIKey:       apiKey,
+		BaseURL:      baseURL,
+		ModelID:      selected.ID,
 	}
 	if selected.ID != "" {
-		if err := mgr.SetActiveProvider(providerName, selected.ID); err != nil {
-			return fmt.Errorf("set model: %w", err)
+		setup.ModelConfig = config.ModelConfig{
+			Edit:        selected.Edit,
+			DisplayName: selected.DisplayName,
+			Custom:      selected.Custom,
+			Parameters:  selected.Parameters,
 		}
-		if err := mgr.SetModelEdit(providerName, selected.ID, selected.Edit); err != nil {
-			return fmt.Errorf("set model edit capability: %w", err)
-		}
-		if selected.DisplayName != "" || selected.Custom {
-			if err := mgr.SetModelMetadata(providerName, selected.ID, selected.DisplayName, selected.Custom); err != nil {
-				return fmt.Errorf("set model metadata: %w", err)
-			}
-		}
-		if selected.Parameters != (config.ModelParameters{}) {
-			if err := mgr.SetModelParameters(providerName, selected.ID, selected.Parameters); err != nil {
-				return fmt.Errorf("set model parameters: %w", err)
-			}
-		}
+	}
+	if err := mgr.AddProviderSetup(setup); err != nil {
+		return fmt.Errorf("add provider: %w", err)
 	}
 	printSuccess("Provider '%s' added successfully.", providerName)
 	return nil

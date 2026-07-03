@@ -19,7 +19,8 @@ func setOpenRouterImageCatalog(t *testing.T, ids ...string) {
 		data := make([]map[string]any, 0, len(ids))
 		for _, id := range ids {
 			data = append(data, map[string]any{
-				"id": id,
+				"id":   id,
+				"name": "Display " + id,
 				"architecture": map[string]any{
 					"output_modalities": []string{"image"},
 				},
@@ -75,6 +76,9 @@ func TestCustomDiscoverModelsFiltersWithOpenRouterImageCatalog(t *testing.T) {
 		}
 		if !m.SupportsEdit {
 			t.Errorf("model %s should have SupportsEdit=true", m.ID)
+		}
+		if !strings.HasPrefix(m.DisplayName, "Display custom/") {
+			t.Errorf("model %s display name = %q, want OpenRouter name", m.ID, m.DisplayName)
 		}
 	}
 	if !ids["custom-image-model"] {

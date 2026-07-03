@@ -150,6 +150,43 @@ func TestGenDryRunUsesConfiguredModelParameters(t *testing.T) {
 	}
 }
 
+func TestGenRejectsUntrustedHTTPBaseURLBeforeRequest(t *testing.T) {
+	setupAuthProvider(t, "sk-test")
+	resetGenCmdFlags(t)
+	t.Cleanup(func() { resetGenCmdFlags(t) })
+
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("auth.New: %v", err)
+	}
+	if err := mgr.SetBaseURL("openai", srv.URL); err != nil {
+		t.Fatalf("set base URL: %v", err)
+	}
+
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+	rootCmd.SetArgs([]string{"gen", "--prompt", "a cat"})
+
+	err = rootCmd.Execute()
+	if err == nil {
+		t.Fatal("gen should reject untrusted HTTP base URL")
+	}
+	if !strings.Contains(err.Error(), "insecure base URL") {
+		t.Fatalf("error = %v, want insecure base URL", err)
+	}
+	if calls != 0 {
+		t.Fatalf("server calls = %d, want 0", calls)
+	}
+}
+
 func TestGenDryRunFlagsOverrideConfiguredModelParameters(t *testing.T) {
 	setupAuthProvider(t, "sk-test")
 	resetGenCmdFlags(t)
@@ -491,6 +528,7 @@ func TestGenWithApiKeyOverride(t *testing.T) {
 // path (not the legacy provider client) to call the API and save output.
 // A mock server mimics an OpenAI-compatible generations endpoint.
 func TestGenCommandAdapterEndToEnd(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetGenCmdFlags(t)
@@ -560,6 +598,7 @@ func TestGenCommandAdapterEndToEnd(t *testing.T) {
 }
 
 func TestGenFallsBackToSimilarModelProviderOnTransientError(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetGenCmdFlags(t)

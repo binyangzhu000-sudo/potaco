@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/ncxton/potaco/internal/adapter"
@@ -71,6 +72,10 @@ func validateUseModel(cmd *cobra.Command, mgr *auth.AuthManager, providerName, m
 	}
 	providerType := config.ResolveProviderType(providerName, pc)
 	baseURL := resolveBaseURL(cmd, providerName, cfg)
+	baseURL, err = validateDiscoveryBaseURL(baseURL)
+	if err != nil {
+		return err
+	}
 	if config.ProviderRequiresBaseURL(providerName, providerType) && baseURL == "" {
 		return configUserErr(
 			"A base URL is required for this provider.",
@@ -88,6 +93,9 @@ func validateUseModel(cmd *cobra.Command, mgr *auth.AuthManager, providerName, m
 	}
 	models, err := ad.DiscoverModels(context.Background())
 	if err != nil {
+		if errors.Is(err, adapter.ErrDiscoveryFailed) {
+			return nil
+		}
 		return apiUserErr(
 			"Could not discover models.",
 			"Check your API key, base URL, and network connection.",

@@ -119,7 +119,12 @@ func TestRunAuthAddFallsBackToManualModelWhenDiscoveryFails(t *testing.T) {
 		}
 	}
 	runConfirmPrompt = func(label string) (bool, error) {
-		t.Fatalf("RunAuthAdd should not ask whether to add after verification failure; prompt = %q", label)
+		if strings.Contains(label, "add anyway") {
+			t.Fatalf("RunAuthAdd should not ask whether to add after verification failure; prompt = %q", label)
+		}
+		if strings.Contains(label, "edit images") {
+			return true, nil
+		}
 		return false, nil
 	}
 

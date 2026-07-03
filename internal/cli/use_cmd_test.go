@@ -67,6 +67,7 @@ func TestUseSwitchesProvider(t *testing.T) {
 }
 
 func TestUseWithModel(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetUseCmdFlags(t)
@@ -121,6 +122,44 @@ func TestUseWithModel(t *testing.T) {
 	}
 }
 
+func TestUseReplicateWithModelSkipsDiscoveryFailure(t *testing.T) {
+	resetRootCmdFlags(t)
+	resetAuthAddFlags(t)
+	resetUseCmdFlags(t)
+	t.Cleanup(func() { resetUseCmdFlags(t) })
+	t.Setenv("HOME", t.TempDir())
+	var buf bytes.Buffer
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+
+	rootCmd.SetArgs([]string{"auth", "add", "replicate", "--api-key", "r8-test", "--force"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("auth add replicate: %v", err)
+	}
+	resetAuthAddFlags(t)
+	resetRootCmdFlags(t)
+	resetUseCmdFlags(t)
+	rootCmd.SetOut(&buf)
+	rootCmd.SetErr(&buf)
+
+	rootCmd.SetArgs([]string{"use", "replicate", "--model", "owner/model"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("use replicate with model: %v", err)
+	}
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("init auth: %v", err)
+	}
+	cfg, err := mgr.LoadConfig()
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	if cfg.ActiveProvider != "replicate" || cfg.ActiveModel != "owner/model" {
+		t.Fatalf("active = %q/%q, want replicate/owner/model", cfg.ActiveProvider, cfg.ActiveModel)
+	}
+}
+
 func TestUseNoArgs(t *testing.T) {
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
@@ -158,6 +197,7 @@ func TestUseUnknownProvider(t *testing.T) {
 }
 
 func TestUseWithModelRejectsUnknownModelNonInteractive(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetUseCmdFlags(t)

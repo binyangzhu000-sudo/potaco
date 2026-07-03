@@ -66,6 +66,10 @@ func resolveAdapterForCommand(cmd *cobra.Command) (*resolvedConfig, error) {
 	providerType := config.ResolveProviderType(providerName, pc)
 	adapterType := config.AdapterTypeForProvider(providerName, providerType)
 	baseURL := resolveBaseURL(cmd, providerName, cfg)
+	baseURL, err = validateRuntimeBaseURL(baseURL)
+	if err != nil {
+		return nil, err
+	}
 
 	retries, timeout, err := resolveRetriesTimeout(cmd, cfg, providerName)
 	if err != nil {

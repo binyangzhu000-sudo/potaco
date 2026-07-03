@@ -67,8 +67,12 @@ func (m statsDashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m statsDashboard) View() tea.View {
-	width := max(72, m.width)
-	panelWidth := max(20, (width-12)/3)
+	width := m.width
+	if width <= 0 {
+		width = 100
+	}
+	panelBodyWidth := max(1, width-4)
+	panelWidth := max(1, (width-12)/3)
 	header := statsTitleStyle.Render("Potaco Stats") + statsMutedStyle.Render("  "+m.priceStatus)
 	if m.status != "" {
 		header += "  " + m.renderStatus()
@@ -76,8 +80,15 @@ func (m statsDashboard) View() tea.View {
 	summary := m.panel(0, panelWidth, m.summaryPanel())
 	commands := m.panel(1, panelWidth, m.commandPanel())
 	providers := m.panel(2, panelWidth, m.providerPanel())
-	top := statsPanelStyle.Width(width - 4).Render(lipgloss.JoinHorizontal(lipgloss.Top, summary, "  ", commands, "  ", providers))
-	recent := statsPanelStyle.Width(width - 4).Render(m.recentPanel(width - 8))
+	topBody := lipgloss.JoinHorizontal(lipgloss.Top, summary, "  ", commands, "  ", providers)
+	if width < 72 {
+		summary = m.panel(0, panelBodyWidth, m.summaryPanel())
+		commands = m.panel(1, panelBodyWidth, m.commandPanel())
+		providers = m.panel(2, panelBodyWidth, m.providerPanel())
+		topBody = strings.Join([]string{summary, commands, providers}, "\n")
+	}
+	top := statsPanelStyle.Width(panelBodyWidth).Render(topBody)
+	recent := statsPanelStyle.Width(panelBodyWidth).Render(m.recentPanel(max(1, width-8)))
 	help := statsMutedStyle.Render("tab focus  r refresh  c clear  q/ctrl+c close")
 	view := tea.NewView(strings.Join([]string{header, top, recent, help}, "\n"))
 	view.AltScreen = true

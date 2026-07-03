@@ -120,7 +120,7 @@ func runEdit(cmd *cobra.Command, args []string) (err error) {
 	maskPath := ""
 
 	if dryRun {
-		warnUnsupportedEditParameters(cmd, params)
+		warnUnsupportedEditParameters(cmd, resolved.Adapter.Name(), params)
 		authHeader := resolved.Adapter.AuthHeader("[REDACTED]")
 		return printEditDryRun(cmd, resolved.BaseURL, resolved.Adapter.Name(), authHeader, prompt, model, imagePath, params, cmd.Flags())
 	}

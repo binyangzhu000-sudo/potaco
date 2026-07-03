@@ -337,6 +337,7 @@ func TestPrepareEditImageCleanupRemovesOutpaintDir(t *testing.T) {
 }
 
 func TestEditOutpaintUsesExpandedCanvasSize(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetEditCmdFlags(t)
@@ -409,6 +410,7 @@ func TestEditOutpaintUsesExpandedCanvasSize(t *testing.T) {
 }
 
 func TestEditCleansGeneratedMaskDirAfterUpload(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	resetRootCmdFlags(t)
 	resetAuthAddFlags(t)
 	resetEditCmdFlags(t)

@@ -7,6 +7,13 @@ import (
 	"testing"
 )
 
+func trustHTTPBaseURLs(t *testing.T) {
+	t.Helper()
+	oldConfirmPrompt := runConfirmPrompt
+	t.Cleanup(func() { runConfirmPrompt = oldConfirmPrompt })
+	runConfirmPrompt = func(string) (bool, error) { return true, nil }
+}
+
 func TestPromptBaseURLRejectsInvalidURL(t *testing.T) {
 	oldInputPrompt := runInputPrompt
 	t.Cleanup(func() { runInputPrompt = oldInputPrompt })

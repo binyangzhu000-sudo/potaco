@@ -42,7 +42,13 @@ func TestDiscoverModelsUsesOpenRouterImageCatalogForAnyBaseURL(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
 			"data": []map[string]any{
-				openRouterCatalogModel("test-provider/image-model"),
+				{
+					"id":   "test-provider/image-model",
+					"name": "Image Model",
+					"architecture": map[string]any{
+						"output_modalities": []string{"image"},
+					},
+				},
 			},
 		})
 	}))
@@ -73,6 +79,9 @@ func TestDiscoverModelsUsesOpenRouterImageCatalogForAnyBaseURL(t *testing.T) {
 	}
 	if models[0].ID != "image-model" {
 		t.Fatalf("model ID = %q, want image-model", models[0].ID)
+	}
+	if models[0].DisplayName != "Image Model" {
+		t.Fatalf("model display name = %q, want Image Model", models[0].DisplayName)
 	}
 }
 

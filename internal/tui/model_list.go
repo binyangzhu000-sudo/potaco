@@ -64,6 +64,22 @@ func runModelListWithPicker(providerName, apiKey, baseURL string, picker modelPi
 		}
 	}
 	providerType := config.ResolveProviderType(providerName, pc)
+	if baseURL != "" {
+		baseURL, err = config.NormalizeBaseURL(baseURL)
+		if err != nil {
+			return err
+		}
+		if config.BaseURLIsInsecureHTTP(baseURL) {
+			trusted, err := confirmInsecureBaseURL(baseURL)
+			if err != nil {
+				return err
+			}
+			if !trusted {
+				printCancelled()
+				return nil
+			}
+		}
+	}
 	if config.ProviderRequiresBaseURL(providerName, providerType) && baseURL == "" {
 		return fmt.Errorf("base URL required for provider %s", providerName)
 	}
@@ -173,7 +189,10 @@ func promptCustomModel() (modelSelection, error) {
 	}
 	displayName = ensureCustomDisplayName(displayName)
 
-	edit := true
+	edit, err := promptModelEditCapable(modelID)
+	if err != nil {
+		return modelSelection{}, err
+	}
 	tweak, err := runConfirmPrompt("Tweak advanced settings?")
 	if err != nil {
 		if isCancelled(err) {
@@ -183,10 +202,6 @@ func promptCustomModel() (modelSelection, error) {
 		return modelSelection{}, err
 	}
 	if tweak {
-		edit, err = promptModelEditCapable(modelID)
-		if err != nil {
-			return modelSelection{}, err
-		}
 		params, err := promptModelParameters(config.DefaultModelParameters())
 		if err != nil {
 			return modelSelection{}, err

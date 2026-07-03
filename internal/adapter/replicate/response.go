@@ -20,14 +20,6 @@ type predictionResponse struct {
 	} `json:"urls"`
 }
 
-func parseResponse(resp *http.Response) (*adapter.GenerateResponse, error) {
-	pred, err := parsePrediction(resp)
-	if err != nil {
-		return nil, err
-	}
-	return predictionToGenerateResponse(pred)
-}
-
 func parsePrediction(resp *http.Response) (*predictionResponse, error) {
 	respBody, err := readLimitedBody(resp.Body, maxResponseBytes, "provider response")
 	if err != nil {

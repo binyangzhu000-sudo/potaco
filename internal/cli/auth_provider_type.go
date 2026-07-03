@@ -2,10 +2,8 @@ package cli
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/ncxton/potaco/internal/config"
-	"github.com/spf13/cobra"
 )
 
 func resolveAuthProviderType(providerName, providerType string, cfg *config.MultiProviderConfig) (string, error) {
@@ -36,11 +34,4 @@ func isAllowedAuthProviderType(providerType string) bool {
 	default:
 		return false
 	}
-}
-
-func shouldPersistAuthBaseURL(cmd *cobra.Command, baseURL string) bool {
-	if baseURL == "" {
-		return false
-	}
-	return cmd.Flags().Changed("base-url") || os.Getenv("POTACO_BASE_URL") != ""
 }

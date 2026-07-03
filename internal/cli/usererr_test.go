@@ -133,6 +133,17 @@ func TestRenderStatusLineStripsTerminalControls(t *testing.T) {
 	}
 }
 
+func TestRenderUserErrorStripsTerminalControlsWithoutTTY(t *testing.T) {
+	ue := &UserError{Category: CatConfig, Message: "bad\x1b[0m\nok"}
+	var buf bytes.Buffer
+
+	renderUserError(&buf, ue)
+
+	if got := buf.String(); got != " bad ok\n" {
+		t.Fatalf("plain error = %q, want sanitized one-line error", got)
+	}
+}
+
 func TestValidateOutputPathEmpty(t *testing.T) {
 	ue := validateOutputPath("")
 	if ue != nil {

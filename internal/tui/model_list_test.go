@@ -38,6 +38,7 @@ func TestRunModelListNotConnectedReturnsError(t *testing.T) {
 }
 
 func TestRunModelListPersistsSelection(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -102,6 +103,7 @@ func TestRunModelListPersistsSelection(t *testing.T) {
 }
 
 func TestRunModelListCancelDoesNotPersist(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -145,6 +147,7 @@ func TestRunModelListCancelDoesNotPersist(t *testing.T) {
 }
 
 func TestRunModelListEmptySelectionDoesNotPersist(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -188,6 +191,7 @@ func TestRunModelListEmptySelectionDoesNotPersist(t *testing.T) {
 }
 
 func TestRunModelListUsesBaseURLFromConfig(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {
@@ -252,6 +256,7 @@ func TestRunModelListAliasWithBuiltInTypeRequiresBaseURL(t *testing.T) {
 }
 
 func TestRunModelListDiscoveryError(t *testing.T) {
+	trustHTTPBaseURLs(t)
 	t.Setenv("HOME", t.TempDir())
 	mgr, err := auth.New()
 	if err != nil {

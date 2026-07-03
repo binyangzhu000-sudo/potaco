@@ -77,7 +77,7 @@ func renderUserError(w io.Writer, ue *UserError) {
 		renderUserErrorColored(w, ue)
 		return
 	}
-	fmt.Fprintf(w, "%s %s\n", iconError, userErrorLine(ue))
+	fmt.Fprintf(w, "%s %s\n", iconError, safeTerminalText(userErrorLine(ue)))
 }
 
 const (
@@ -195,7 +195,7 @@ func renderAnyError(w io.Writer, err error) {
 	if isWriterTTY(w) {
 		renderColoredStatusLine(w, errStyle, iconError, err.Error())
 	} else {
-		fmt.Fprintf(w, "%s %s\n", iconError, err.Error())
+		fmt.Fprintf(w, "%s %s\n", iconError, safeTerminalText(err.Error()))
 	}
 }
 
