@@ -346,6 +346,7 @@ The known provider names below ship with preset base URLs. Any other auth name, 
 
 | Provider | Auth Type | Edit Support |
 |----------|-----------|--------------|
+| `atlascloud` | Bearer | Model-dependent |
 | `openai` | Bearer | Yes |
 | `fal` | Key | Yes |
 | `replicate` | Bearer | No |

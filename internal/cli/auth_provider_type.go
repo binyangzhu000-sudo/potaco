@@ -21,6 +21,9 @@ func resolveAuthProviderType(providerName, providerType string, cfg *config.Mult
 	if providerName == "custom" {
 		return "openai", nil
 	}
+	if providerName == "atlascloud" {
+		return "openai", nil
+	}
 	if isKnownProvider(providerName, nil) {
 		return providerName, nil
 	}

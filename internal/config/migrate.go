@@ -99,6 +99,9 @@ func ResolveProviderType(providerName string, pc ProviderConfig) string {
 	if providerName == "custom" {
 		return "openai"
 	}
+	if providerName == "atlascloud" {
+		return "openai"
+	}
 	return providerName
 }
 
@@ -107,7 +110,7 @@ func ProviderRequiresBaseURL(providerName, providerType string) bool {
 		return true
 	}
 	switch providerName {
-	case "openai", "fal", "replicate":
+	case "atlascloud", "openai", "fal", "replicate":
 		return false
 	default:
 		return true

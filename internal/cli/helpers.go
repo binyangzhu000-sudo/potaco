@@ -25,9 +25,10 @@ type providerPreset struct {
 }
 
 var providerPresets = map[string]providerPreset{
-	"openai":    {BaseURL: "https://api.openai.com/v1"},
-	"fal":       {BaseURL: "https://fal.run"},
-	"replicate": {BaseURL: "https://api.replicate.com/v1"},
+	"atlascloud": {BaseURL: "https://api.atlascloud.ai/v1"},
+	"openai":     {BaseURL: "https://api.openai.com/v1"},
+	"fal":        {BaseURL: "https://fal.run"},
+	"replicate":  {BaseURL: "https://api.replicate.com/v1"},
 	// "custom" has no preset: users must supply a base URL.
 }
 
@@ -37,6 +38,9 @@ func getProviderPreset(name string) (providerPreset, bool) {
 }
 
 func displayProviderName(name string) string {
+	if name == "atlascloud" {
+		return "Atlas Cloud"
+	}
 	if name == "fal" {
 		return "Fal"
 	}

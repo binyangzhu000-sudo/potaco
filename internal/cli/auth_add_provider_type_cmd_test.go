@@ -58,6 +58,43 @@ func TestAuthAddCustomNamedProviderWithTypeAndBaseURL(t *testing.T) {
 	}
 }
 
+func TestAuthAddAtlasCloudUsesPresetAndOpenAIAdapter(t *testing.T) {
+	newAuthTest(t)
+	rootCmd.SetArgs([]string{
+		"auth", "add", "atlascloud",
+		"--api-key", "sk-test",
+		"--force",
+		"--non-interactive",
+	})
+
+	err := rootCmd.Execute()
+	if err != nil {
+		t.Fatalf("auth add atlascloud error: %v", err)
+	}
+
+	mgr, err := auth.New()
+	if err != nil {
+		t.Fatalf("create auth manager: %v", err)
+	}
+	cfg, err := mgr.LoadConfig()
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	pc, ok := cfg.Providers["atlascloud"]
+	if !ok {
+		t.Fatal("atlascloud provider should be configured")
+	}
+	if pc.Type != "" {
+		t.Fatalf("provider type = %q, want empty type for built-in preset", pc.Type)
+	}
+	if pc.BaseURL != "" {
+		t.Fatalf("base URL = %q, want empty stored base URL when preset is used", pc.BaseURL)
+	}
+	if got := config.ResolveProviderType("atlascloud", pc); got != "openai" {
+		t.Fatalf("resolved provider type = %q, want openai", got)
+	}
+}
+
 func TestAuthAddAliasWithBuiltInTypeRequiresBaseURL(t *testing.T) {
 	tests := []string{"openai", "fal", "replicate"}
 	for _, providerType := range tests {

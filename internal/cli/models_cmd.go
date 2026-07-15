@@ -142,6 +142,9 @@ func isKnownProvider(name string, cfg *config.MultiProviderConfig) bool {
 			return true
 		}
 	}
+	if _, ok := getProviderPreset(name); ok {
+		return true
+	}
 	if cfg != nil {
 		_, ok := cfg.Providers[name]
 		return ok

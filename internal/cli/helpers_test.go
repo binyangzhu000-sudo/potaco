@@ -37,6 +37,19 @@ func TestReplicatePresetExists(t *testing.T) {
 	}
 }
 
+func TestAtlasCloudPresetUsesOpenAICompatibleBaseURL(t *testing.T) {
+	preset, ok := getProviderPreset("atlascloud")
+	if !ok {
+		t.Fatal("atlascloud preset not found")
+	}
+	if preset.BaseURL != "https://api.atlascloud.ai/v1" {
+		t.Fatalf("atlascloud preset BaseURL = %q, want https://api.atlascloud.ai/v1", preset.BaseURL)
+	}
+	if got := displayProviderName("atlascloud"); got != "Atlas Cloud" {
+		t.Fatalf("displayProviderName(atlascloud) = %q, want Atlas Cloud", got)
+	}
+}
+
 func TestProviderPresetHasNoDefaultModel(t *testing.T) {
 	typ := reflect.TypeOf(providerPreset{})
 	if _, ok := typ.FieldByName("DefaultModel"); ok {
@@ -55,9 +68,10 @@ func TestProviderPresetsNoCustomEntry(t *testing.T) {
 
 func TestProviderPresetsOnlyKnownProviders(t *testing.T) {
 	want := map[string]bool{
-		"openai":    true,
-		"fal":       true,
-		"replicate": true,
+		"atlascloud": true,
+		"openai":     true,
+		"fal":        true,
+		"replicate":  true,
 	}
 	for name := range providerPresets {
 		if !want[name] {
